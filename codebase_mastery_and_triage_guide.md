@@ -1,46 +1,24 @@
-# Codebase guide and troubleshooting
+# Codebase Guide and Troubleshooting
 
-## Runtime map
+## Runtime Map
 
-- `app/main.py`: CLI and composition root.
-- `app/settings.py`: environment-based operational settings and typed profile models.
-- `app/carrier_profiles.py`: stable carrier browser selectors, response capture patterns, and JSON mappings. No runtime URLs, credentials, or schedules belong here.
-- `app/backend/client.py`: HTTP calls to carrier configuration, shipment intake, and AddCarrierActivity APIs.
-- `app/core/intake.py`: active carrier intake and shipment deduplication within one API response only.
-- `app/core/scraper.py`: Playwright/Patchright form interaction, response listener coordination, batch correlation, CAPTCHA/challenge classification.
-- `app/core/mapper.py`: raw JSON to canonical tracking fields and event normalization.
-- `app/core/carrier_activity.py`: payload construction and delivery to the backend.
-- `app/browser/playwright_provider.py`: browser lifecycle, session storage state, and network listeners.
-- `app/runtime/`: generated logs, diagnostics, and browser session files (not committed).
-
-## Important invariants
-
-1. Backend API values override any default and provide tracking URLs, credentials, active state, processing cadence, and delays.
-2. Browser listeners capture JSON network responses; do not replace this with HTML-only scraping.
-3. Every extracted result is submitted to the backend contract; the backend decides whether it is new, changed, or already processed.
-4. There is no database or local persistent shipment deduplication.
-5. A CAPTCHA challenge is not the same as a not-found shipment.
-6. Never log plaintext credentials or put them in carrier profiles.
+- `app/main.py`: CLI (`run-once`, `daemon`, `assist`).
+- `app/settings.py`: Environment-only operational settings.
+- `app/backend/client.py`: All PLG HTTP calls, retries, and response validation.
+- `app/tms/payload.py`: Pydantic `CarrierActivityPayload` and `CarrierActivityEvent` contract.
+- `app/carriers/base.py` & `app/carriers/registry.py`: Base carrier lifecycle template and unified carrier registry.
+- `app/carriers/shared/`: Opt-in reusable browser actions, reCAPTCHA assist, and parsing helpers.
+- `app/carriers/{estes,saia,forward_air}/`: Self-contained carrier configs, scrapers, and mappers.
+- `app/browser/`: Playwright (+stealth) and Patchright provider + session state persistence.
+- `app/core/`: Carrier-agnostic `intake.py`, `runner.py`, `publisher.py`, `diagnostics.py`, `intervention.py`, `scrape_log.py`.
 
 ## Troubleshooting
 
-| Symptom | Likely cause | Next step |
+| Symptom | Likely Cause | Next Step |
 |---|---|---|
-| Carrier profile not found | Backend carrier code has no built-in profile/alias | Add the stable carrier interaction profile to `app/carrier_profiles.py`; do not add tracking URL or schedule values there. |
-| Tracking URL missing | Backend configuration omitted `trackingUrl` | Fix the backend carrier record. |
-| Shipment marked missing | No matching network JSON response, or the carrier explicitly returned an empty/not-found response | Check the carrier response URL pattern and response-to-PRO path in the built-in profile; inspect sanitized diagnostics. |
-| CAPTCHA / Cloudflare challenge | Carrier requires interactive verification or blocks the host/IP | Use `python -m app.main assist <carrier-code> --client <billTo>` to open a headed browser. If challenge remains, report the run as blocked rather than not-found. |
-| 401/403 from backend | Missing or invalid API token | Check `TRACKER_API_TOKEN` and backend auth requirements. |
-| Credential decryption failure | Resolver/key does not match backend encryption contract | Confirm the backend's encryption scheme. Use Fernet only if the backend explicitly uses Fernet; Base64 alone is not encryption. |
-| Wrong event/status mapping | Carrier API payload changed | Update the relevant Python profile and test against a saved non-sensitive fixture. |
-| Duplicate updates | Backend duplicate/change contract is not applying as expected | Inspect backend response/contract; do not add a local database to work around it. |
-
-## Commands
-
-```powershell
-python -m app.main run-once --force --dry-run
-python -m app.main run-once --force --carrier SAI001
-python -m app.main daemon
-python -m app.main assist SAI001 --client 134034
-python -m app.tools.diagnose --carrier SAI001 --headed
-```
+| Unsupported carrier | Backend `carrierCode` not registered in `app/carriers/registry.py` | Add alias to carrier's `config.py` or implement a new `app/carriers/<carrier>/` package. |
+| Tracking URL missing | Backend configuration omitted `trackingUrl` | Update the carrier record in PLG backend. |
+| Shipment marked missing | Carrier site DOM or tracking JSON URL changed | Run `python -m app.tools.diagnose --carrier <code> --headed` or `python scripts/probe.py <client> <carrier> --listen` and update `app/carriers/<carrier>/`. |
+| CAPTCHA / Cloudflare challenge | Carrier presented anti-bot verification | Run headed (`python -m app.main assist <code> --client <billTo>`). Challenges are reported as errors, never `not_found`. |
+| Wrong field or event mapping | Carrier JSON schema changed | Update `app/carriers/<carrier>/mapper.py` and add a fixture test under `tests/carriers/<carrier>/`. |
+| HTTP 401/403 from backend | Missing or invalid bearer token | Check `TRACKER_API_TOKEN` and `CARRIER_ACTIVITY_AUTH`. |

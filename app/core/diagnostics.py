@@ -112,7 +112,7 @@ def get_free_disk_space_gb(path: str | Path) -> float | None:
         return None
 
 
-def get_environment_report(settings: Any = None, resolver: Any = None) -> dict[str, Any]:
+def get_environment_report(settings: Any = None, registry: Any = None) -> dict[str, Any]:
     """Generate structured dictionary containing full runtime environment details."""
     logs_dir = getattr(settings, "logs_dir", "logs") if settings else "logs"
     temp_dir = tempfile.gettempdir()
@@ -148,11 +148,11 @@ def get_environment_report(settings: Any = None, resolver: Any = None) -> dict[s
 
     # Effective carrier browser configurations
     carrier_configs: dict[str, Any] = {}
-    if resolver is not None:
+    if registry is not None and hasattr(registry, "all_classes"):
         try:
-            for (client_key, carrier_key), spec in getattr(resolver, "_specs", {}).items():
-                label = f"{client_key}/{carrier_key}"
-                b = spec.browser
+            for carrier_cls in registry.all_classes():
+                defn = carrier_cls.definition
+                b = defn.browser
                 headless = b.headless
                 env_hl = os.environ.get("BROWSER_HEADLESS") or os.environ.get("HEADLESS")
                 if env_hl is not None:
@@ -160,18 +160,18 @@ def get_environment_report(settings: Any = None, resolver: Any = None) -> dict[s
                 elif os.name == "posix" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
                     headless = True
 
-                carrier_configs[label] = {
+                carrier_configs[defn.code] = {
                     "headless": headless,
                     "configured_headless": b.headless,
-                    "browser_mode": b.browser_mode or b.provider,
+                    "browser_mode": b.engine,
                     "channel": b.channel or "default",
-                    "launch_args": ["--disable-blink-features=AutomationControlled"] if (b.browser_mode or b.provider) == "playwright_stealth" else [],
+                    "launch_args": ["--disable-blink-features=AutomationControlled"] if b.engine == "playwright_stealth" else [],
                     "proxy": mask_proxy_url(b.proxy.get("server") if isinstance(b.proxy, dict) else str(b.proxy or "")) if b.proxy else "none",
                     "user_agent": "default",
-                    "batch_size": spec.site.batch_size,
+                    "batch_size": defn.batch_size,
                     "nav_timeout_s": b.nav_timeout_s,
-                    "response_timeout_s": spec.site.response_timeout_s,
-                    "idle_window_s": spec.site.idle_window_s,
+                    "response_timeout_s": defn.response_timeout_s,
+                    "idle_window_s": defn.idle_window_s,
                 }
         except Exception as exc:
             carrier_configs["error"] = f"failed to inspect carrier configs: {exc}"
@@ -207,7 +207,6 @@ def get_environment_report(settings: Any = None, resolver: Any = None) -> dict[s
             "playwright": get_package_version("playwright"),
             "patchright": get_package_version("patchright"),
             "playwright_stealth": get_package_version("playwright_stealth") or get_package_version("playwright-stealth"),
-            "scrapling": get_package_version("scrapling"),
         },
         "browser_binaries": {
             "PLAYWRIGHT_BROWSERS_PATH": os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "<unset>"),
@@ -241,7 +240,7 @@ def format_environment_report_text(rep: dict[str, Any]) -> str:
         f"Python: {rep['python']['version']} | Executable: {rep['python']['executable']}",
         f"Platform: {rep['python']['platform']} ({rep['python']['architecture']})",
         f"User: {rep['system']['user']} | Domain: {rep['system']['user_domain']} | Session: {rep['system']['session_name']} | CWD: {rep['system']['cwd']} | isatty={rep['system']['stdout_isatty']}",
-        f"Packages: playwright={rep['packages']['playwright']}, patchright={rep['packages']['patchright']}, playwright_stealth={rep['packages']['playwright_stealth']}, scrapling={rep['packages']['scrapling']}",
+        f"Packages: playwright={rep['packages']['playwright']}, patchright={rep['packages']['patchright']}, playwright_stealth={rep['packages']['playwright_stealth']}",
         f"Browsers: PLAYWRIGHT_BROWSERS_PATH={rep['browser_binaries']['PLAYWRIGHT_BROWSERS_PATH']} | Chromium: {rep['browser_binaries']['chromium_executable_path']} (exists={rep['browser_binaries']['chromium_executable_exists']})",
         f"Asyncio Loop: {rep['event_loop']['status']}",
         f"Storage: logs_dir='{rep['storage']['logs_dir']}' (free={rep['storage']['logs_free_space_gb']} GB, {rep['storage']['logs_dir_status']}) | temp_dir='{rep['storage']['temp_dir']}' ({rep['storage']['temp_dir_status']})",
@@ -260,11 +259,16 @@ def format_environment_report_text(rep: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def log_environment_report(settings: Any = None, resolver: Any = None, log_obj: logging.Logger = logger) -> dict[str, Any]:
+def log_environment_report(
+    settings: Any = None,
+    registry: Any = None,
+    log_obj: logging.Logger = logger,
+    level: int = logging.INFO,
+) -> dict[str, Any]:
     """Generate and log environment report once per run."""
-    report = get_environment_report(settings, resolver)
+    report = get_environment_report(settings, registry)
     formatted = format_environment_report_text(report)
-    log_obj.info("environment report\n%s", formatted, extra={"fields": {"env_report": report}})
+    log_obj.log(level, "environment report\n%s", formatted)
     return report
 
 

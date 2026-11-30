@@ -3,7 +3,7 @@
     python scripts/probe.py calix estes 1234567890 [--headed]
     python scripts/probe.py calix estes [--listen]
 
-The probe uses the same browser capture, normalization, and payload builder as the app.
+Uses the exact same carrier plugin, parser, and Pydantic TMS payload builder as the app.
 """
 import argparse
 import asyncio
@@ -17,16 +17,11 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from app.backend.client import make_backend
 from app.browser.factory import make_provider
 from app.browser.session_utils import session_key
-from app.carriers.adapter_registry import carrier_adapter_registry
-from app.core.carrier_activity import (
-    account_from_config,
-    backend_ml_status,
-    build_add_carrier_activity,
-)
-from app.core.mapper import normalize
+from app.carriers.registry import carrier_registry
 from app.logging_setup import setup_logging
 from app.models import ShipmentRef, TrackingJob
-from app.settings import load_resolver, load_settings
+from app.settings import load_settings
+from app.tms.payload import ActivityContext, backend_ml_status
 
 
 def shape(value, depth=0):
@@ -37,27 +32,27 @@ def shape(value, depth=0):
     return type(value).__name__
 
 
-def find_carrier_config(configs, resolver, client, carrier):
+def find_carrier_config(configs, client: str, carrier_code: str, debug_dir: str):
     client_key = client.strip().casefold()
-    carrier_key = carrier.strip().casefold()
+    carrier_key = carrier_code.strip().casefold()
     for config in configs:
-        spec = resolver.resolve(str(config.bill_to), config.carrier_code, config=config)
-        if spec is None:
+        carrier = carrier_registry.create(config, debug_dir=debug_dir)
+        if carrier is None:
             continue
         client_names = {str(config.bill_to).casefold()}
         if config.customer_name:
             client_names.add(config.customer_name.strip().casefold())
-        carrier_names = {spec.code.casefold(), config.carrier_code.strip().casefold()}
-        carrier_names.update(alias.casefold() for alias in spec.aliases)
+        carrier_names = {carrier.code.casefold(), config.carrier_code.strip().casefold()}
+        carrier_names.update(alias.casefold() for alias in carrier.aliases)
         if client_key in client_names and carrier_key in carrier_names:
-            return config, spec
+            return config, carrier
     return None, None
 
 
-async def listen_for_responses(provider, spec, config):
-    session = await provider.open_session(session_key(spec))
+async def listen_for_responses(provider, carrier, config):
+    session = await provider.open_session(session_key(carrier.client_name, carrier.code))
     try:
-        await session.goto(spec.site.tracking_url or config.tracking_url)
+        await session.goto(carrier.tracking_url or config.tracking_url)
 
         async def wait_for_search():
             print("Browser open. Search the PRO, then press Enter here.")
@@ -73,44 +68,41 @@ async def listen_for_responses(provider, spec, config):
         await session.close()
 
 
-async def probe(client, carrier, pro, headed, listen):
+async def probe(client: str, carrier_code: str, pro: str | None, headed: bool, listen: bool):
     settings = load_settings()
     setup_logging(settings.log_level, settings.log_format, settings.logs_dir)
-    resolver = load_resolver()
     backend = make_backend(settings.backend)
     provider = None
     try:
         configs = await backend.get_carrier_configs()
-        config, spec = find_carrier_config(configs, resolver, client, carrier)
-        if config is None or spec is None:
+        config, carrier = find_carrier_config(configs, client, carrier_code, settings.debug_dir)
+        if config is None or carrier is None:
             raise SystemExit(
-                f"No backend carrier configuration matched client={client!r}, carrier={carrier!r}"
+                f"No backend carrier configuration matched client={client!r}, carrier={carrier_code!r}"
             )
-        if not (spec.site.tracking_url or config.tracking_url):
-            raise SystemExit(f"No tracking URL is configured for {client}/{carrier}")
+        if not (carrier.tracking_url or config.tracking_url):
+            raise SystemExit(f"No tracking URL is configured for {client}/{carrier_code}")
 
+        browser_cfg = carrier.browser_config
         if headed or listen:
-            spec = spec.model_copy(update={
-                "browser": spec.browser.model_copy(update={"headless": False})
-            })
-        provider = make_provider(spec.browser, settings.browser_state_dir)
+            browser_cfg = browser_cfg.model_copy(update={"headless": False})
+        provider = make_provider(browser_cfg, settings.browser_state_dir)
 
         if listen:
-            await listen_for_responses(provider, spec, config)
+            await listen_for_responses(provider, carrier, config)
             return
         if not pro:
             raise SystemExit("A PRO number is required unless --listen is used")
 
-        print("SELECTORS:", {
-            "input": spec.site.input_selector,
-            "submit": spec.site.submit_selector,
-            "response_url_pattern": spec.site.response_url_pattern,
-        })
-        shipment = ShipmentRef(
-            housebill="",
-            proNumber=pro,
-            vendorId=config.carrier_code,
+        print(
+            "CARRIER:",
+            {
+                "code": carrier.code,
+                "engine": browser_cfg.engine,
+                "batch_size": carrier.definition.batch_size,
+            },
         )
+        shipment = ShipmentRef(housebill="", proNumber=pro, vendorId=config.carrier_code)
         job = TrackingJob(
             carrier=config,
             shipment=shipment,
@@ -119,33 +111,36 @@ async def probe(client, carrier, pro, headed, listen):
         )
 
         started = datetime.now(timezone.utc)
-        adapter = carrier_adapter_registry.create(provider, spec, settings.debug_dir)
-        scraped = await adapter.track_batch([job])
+        scraped = await carrier.track_batch(provider, [job])
         ended = datetime.now(timezone.utc)
         raw = scraped.received.get(pro)
         if raw is None:
-            print("SCRAPE:", json.dumps({
-                "outcome": scraped.outcomes.get(pro),
-                "summary": scraped.summaries.get(pro, {}),
-                "errors": scraped.errors,
-            }, indent=2, default=str))
+            print(
+                "SCRAPE:",
+                json.dumps(
+                    {
+                        "outcome": scraped.outcomes.get(pro),
+                        "summary": scraped.summaries.get(pro, {}),
+                        "errors": scraped.errors,
+                    },
+                    indent=2,
+                    default=str,
+                ),
+            )
             raise SystemExit(f"No carrier JSON captured for PRO {pro}")
 
         print("\nRAW:", json.dumps(raw, indent=2, default=str))
-        account = account_from_config(config)
-        result = normalize(spec, raw, pro, "PRO", account)
+        result = carrier.parse_response(raw, job)
         print("\nNORMALIZED:", result.model_dump_json(exclude={"raw"}, indent=2))
-        payload = build_add_carrier_activity(
-            job,
-            result,
+        ctx = ActivityContext(
             outcome="found",
-            summary=scraped.summaries.get(pro, {}),
             ml_start=started,
             ml_end=ended,
-            ml_status=backend_ml_status(spec, "ok"),
+            ml_status=backend_ml_status("ok"),
             ml_log="probe",
-            spec=spec,
+            summary=scraped.summaries.get(pro, {}),
         )
+        payload = carrier.build_activity_payload(job, result, ctx).to_wire_dict()
         print("\nPAYLOAD:", json.dumps(payload, indent=2, default=str))
     finally:
         if provider is not None:

@@ -1,7 +1,7 @@
-"""Shared browser-session helpers for the single batch scraping pipeline."""
-from app.settings import CarrierSpec
+"""Shared browser-session helpers."""
+from __future__ import annotations
 
-DEFAULT_CONSENT_SELECTORS = [
+DEFAULT_CONSENT_SELECTORS = (
     "#onetrust-reject-all-handler",
     "#CybotCookiebotDialogBodyButtonDecline",
     "button:has-text('Reject All')",
@@ -9,9 +9,9 @@ DEFAULT_CONSENT_SELECTORS = [
     "button:has-text('Decline')",
     "button:has-text('Do Not Sell')",
     "button:has-text('Do not sell')",
-]
+)
 
 
-def session_key(spec: CarrierSpec) -> str:
-    """One storage-state file per built-in client/carrier profile."""
-    return f"{spec.client}_{spec.code}"
+def session_key(client: str, carrier_code: str) -> str:
+    """Storage-state file key for one client/carrier session."""
+    return f"{client}_{carrier_code}"

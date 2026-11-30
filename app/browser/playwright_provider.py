@@ -15,12 +15,12 @@ from urllib.parse import urlsplit
 
 from app.browser.base import (
     DEFAULT_BLOCK_MARKERS,
+    BrowserConfig,
     BrowserProvider,
     BrowserSession,
     CapturedResponse,
 )
 from app.core.diagnostics import traced_step
-from app.settings import BrowserConfig
 
 logger = logging.getLogger(__name__)
 

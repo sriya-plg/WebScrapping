@@ -1,6 +1,6 @@
 """Standalone browser and environment diagnostic tool.
 
-Runs lifecycle steps 1 to 7 against a real carrier configuration without intake, PRO entry,
+Runs lifecycle steps 1 to 7 against a real backend carrier configuration without PRO entry
 or TMS updates.
 """
 from __future__ import annotations
@@ -12,12 +12,14 @@ import os
 import sys
 import time
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from app.backend.client import make_backend
-from app.browser.playwright_provider import PlaywrightProvider
+from app.browser.factory import make_provider
 from app.browser.session_utils import session_key
+from app.carriers.registry import carrier_registry
 from app.core.diagnostics import (
     check_block_page,
     log_environment_report,
@@ -32,7 +34,7 @@ from app.logging_setup import (
     client_var,
     run_id_var,
 )
-from app.settings import CarrierSpec, load_resolver, load_settings
+from app.settings import load_settings
 
 logger = logging.getLogger("app.tools.diagnose")
 
@@ -45,16 +47,13 @@ def setup_diagnose_logging(carrier: str, logs_dir: Path) -> Path:
     root = logging.getLogger()
     root.setLevel(logging.INFO)
 
-    # Console handler
     ch = logging.StreamHandler(sys.stdout)
     ch.setFormatter(ConsoleFormatter())
     root.addHandler(ch)
 
-    # File handler
     fh = FlushFileHandler(str(log_file), encoding="utf-8")
     fh.setFormatter(ConsoleFormatter())
     root.addHandler(fh)
-
     return log_file
 
 
@@ -64,7 +63,6 @@ async def run_diagnose(
     headed: bool = False,
     headless: bool = False,
     url_override: str | None = None,
-    config_path: str | None = None,
 ) -> int:
     run_id = f"diag_{carrier_code.lower()}_{int(time.time())}"
     run_id_var.set(run_id)
@@ -79,53 +77,58 @@ async def run_diagnose(
         pass
 
     settings = load_settings()
-    resolver = load_resolver()
     backend = make_backend(settings.backend)
 
-    # 1. Environment report
-    log_environment_report(settings, resolver, logger)
+    log_environment_report(settings, carrier_registry, logger)
 
-    # 2. Resolve the built-in interaction profile and obtain the tracking URL from the backend.
     target_code = carrier_code.strip().upper()
     config = None
-    spec: CarrierSpec | None = None
+    carrier = None
     try:
         configs = await backend.get_carrier_configs()
         for item in configs:
-            candidate = resolver.resolve(str(item.bill_to), item.carrier_code, config=item)
-            if not candidate:
+            candidate = carrier_registry.create(item, debug_dir=settings.debug_dir)
+            if candidate is None:
                 continue
-            identifiers = {candidate.code.upper(), item.carrier_code.upper(),
-                           *(alias.upper() for alias in candidate.aliases)}
+            identifiers = {
+                candidate.code.upper(),
+                item.carrier_code.upper(),
+                *(alias.upper() for alias in candidate.aliases),
+            }
             if target_code not in identifiers:
                 continue
             if client_name and client_name.strip().casefold() not in {
-                candidate.client.casefold(), str(item.bill_to).casefold(),
-                (item.customer_name or "").casefold()
+                candidate.client_name.casefold(),
+                str(item.bill_to).casefold(),
+                (item.customer_name or "").casefold(),
             }:
                 continue
-            config, spec = item, candidate
+            config, carrier = item, candidate
             break
     except Exception as exc:
         logger.error("could not load carrier configuration from backend: %s", type(exc).__name__)
         await backend.close()
         return 1
 
-    if spec is None or config is None:
-        logger.error("carrier '%s' was not found in backend configurations or has no built-in profile", carrier_code)
+    if carrier is None or config is None:
+        logger.error(
+            "carrier '%s' was not found in backend configurations or has no carrier plugin",
+            carrier_code,
+        )
         await backend.close()
         return 1
 
-    client_var.set(spec.client)
-    carrier_var.set(spec.code)
-    logger.info("resolved carrier profile | client=%s carrier=%s", spec.client, spec.code)
+    client_var.set(carrier.client_name)
+    carrier_var.set(carrier.code)
+    logger.info("resolved carrier plugin | client=%s carrier=%s", carrier.client_name, carrier.code)
 
+    browser_cfg = carrier.browser_config
     if headed:
         os.environ["BROWSER_HEADLESS"] = "0"
-        spec.browser.headless = False
+        browser_cfg = browser_cfg.model_copy(update={"headless": False})
     elif headless:
         os.environ["BROWSER_HEADLESS"] = "1"
-        spec.browser.headless = True
+        browser_cfg = browser_cfg.model_copy(update={"headless": True})
 
     tracking_url = url_override or config.tracking_url
     if not tracking_url:
@@ -133,7 +136,7 @@ async def run_diagnose(
         await backend.close()
         return 1
 
-    provider = PlaywrightProvider(spec.browser, settings.browser_state_dir)
+    provider = make_provider(browser_cfg, settings.browser_state_dir)
     step_results: list[dict[str, Any]] = []
     first_failure: dict[str, Any] | None = None
     session = None
@@ -149,12 +152,10 @@ async def run_diagnose(
     ]
 
     try:
-        # Steps 1 to 6 happen inside open_session
         t_open = time.monotonic()
         try:
-            session = await provider.open_session(session_key(spec))
+            session = await provider.open_session(session_key(carrier.client_name, carrier.code))
             elapsed_open = (time.monotonic() - t_open) * 1000
-            # Record success for steps 1-6
             for s_num, s_name in steps_plan[:6]:
                 step_results.append({"step": s_num, "name": s_name, "status": "PASS", "ms": elapsed_open / 6})
         except Exception as exc:
@@ -170,7 +171,6 @@ async def run_diagnose(
             step_results.append({"step": failed_num, "name": failed_step_name, "status": "FAIL", "ms": elapsed_open})
             raise
 
-        # Step 7: navigate to tracking URL
         t7 = time.monotonic()
         try:
             async with traced_step(7, "navigate to tracking URL", extra={"url": tracking_url}) as step7:
@@ -207,18 +207,16 @@ async def run_diagnose(
             step_results.append({"step": 7, "name": "navigate to tracking URL", "status": "FAIL", "ms": ms7})
             raise
 
-        # Save artifacts
         if session and hasattr(session, "page"):
             artifacts = await save_failure_artifacts(
                 session.page,
                 getattr(session, "context", None),
                 run_id=run_id,
-                carrier_code=spec.code,
+                carrier_code=carrier.code,
                 step_name="step7_success",
                 diagnostics_dir=diag_dir,
             )
             logger.info("diagnose artifacts saved: %s", artifacts)
-
     except Exception:
         if session and hasattr(session, "page"):
             try:
@@ -227,7 +225,7 @@ async def run_diagnose(
                     session.page,
                     getattr(session, "context", None),
                     run_id=run_id,
-                    carrier_code=spec.code,
+                    carrier_code=carrier.code,
                     step_name=failed_name,
                     diagnostics_dir=diag_dir,
                 )
@@ -243,7 +241,6 @@ async def run_diagnose(
             logger.warning("error closing provider: %s", exc)
         await backend.close()
 
-    # Print summary report
     print("\n================ DIAGNOSTIC STEP SUMMARY ================")
     for res in step_results:
         print(f"[STEP {res['step']}/7] {res['name']:<32} {res['status']} ({res['ms']:.1f} ms)")
@@ -266,11 +263,10 @@ async def run_diagnose(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Freight scraper browser and environment diagnostic tool")
     parser.add_argument("--carrier", required=True, help="Carrier code (e.g. FORWARDAIR, SAIA, ESTES)")
-    parser.add_argument("--client", default=None, help="Optional client key (e.g. calix)")
+    parser.add_argument("--client", default=None, help="Optional client name or billTo")
     parser.add_argument("--headed", action="store_true", help="Launch browser in headed mode")
     parser.add_argument("--headless", action="store_true", help="Launch browser in headless mode")
     parser.add_argument("--url", default=None, help="Override tracking URL for navigation")
-
     args = parser.parse_args()
 
     exit_code = asyncio.run(

@@ -30,6 +30,7 @@ coverage.xml
 
 # Application-generated files
 app/runtime/
+state/
 
 # Editors and operating systems
 .vscode/

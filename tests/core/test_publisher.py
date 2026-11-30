@@ -1,0 +1,150 @@
+"""Tests for Pydantic TMS payload invariants and batch publisher."""
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime, timezone
+
+from app.backend.client import ActivityPostResult
+from app.carriers.saia import SaiaCarrier
+from app.core.publisher import publish_batch
+from app.models import CarrierConfig, ScrapeBatchResult, ShipmentRef, TrackingJob, TrackingResult
+from app.tms.payload import (
+    ActivityContext,
+    backend_datetime,
+    backend_ml_status,
+    build_activity_payload,
+)
+
+
+def _job(housebill: str, pro: str) -> TrackingJob:
+    config = CarrierConfig(
+        id=1,
+        carrierName="Saia",
+        carrierCode="SAI001",
+        trackingUrl="https://www.saia.com/track",
+        billTo=134034,
+        customerName="Calix",
+        isActive=True,
+    )
+    return TrackingJob(
+        carrier=config,
+        shipment=ShipmentRef(housebill=housebill, proNumber=pro, vendorId="SAI001"),
+        search_by="proNumber",
+        search_value=pro,
+    )
+
+
+def test_event_code_capped_at_50_chars_and_bill_to_protected():
+    job = _job("HB123", "184-8684463")
+    long_status = "En route to delivery facility at Marshall, MI (095)"
+    assert len(long_status) > 50
+
+    result = TrackingResult(
+        reference="1848684463",
+        ref_type="PRO",
+        carrier_code="WRONG_CARRIER",
+        bill_to="WRONG_BILL_TO",
+        status="DELIVERED",
+        events=[{"timestamp": "2026-10-07T13:01:59-05:00", "description": "Actual Delivery", "status": long_status}],
+    )
+    start = datetime(2026, 10, 11, 7, 22, 20, tzinfo=timezone.utc)
+    ctx = ActivityContext(outcome="found", ml_start=start, ml_end=start, ml_status=3, ml_log="ok")
+    payload = build_activity_payload(job, result, ctx).to_wire_dict()
+
+    assert payload["billTo"] == 134034
+    assert payload["carrierCode"] == "SAI001"
+    assert len(payload["events"][0]["code"]) == 50
+    assert payload["events"][0]["code"] == long_status[:50]
+
+
+def test_backend_datetime_and_ml_status_mapping():
+    assert backend_datetime("2026-10-11T07:22:20.874Z") == "2026-10-11T07:22:20Z"
+    assert backend_datetime(datetime(2026, 10, 11, 7, 22, 20, tzinfo=timezone.utc)) == "2026-10-11T07:22:20Z"
+
+    assert backend_ml_status("ok") == 3
+    assert backend_ml_status("not_found") == 4
+    assert backend_ml_status("no_response") == 4
+    assert backend_ml_status("map_failed") == 4
+    assert backend_ml_status("error") == 4
+    assert backend_ml_status("unexpected") == 4
+
+
+class RecordingBackend:
+    def __init__(self, *, reject: bool = False):
+        self.payloads: list[dict] = []
+        self.reject = reject
+
+    async def add_carrier_activity(self, payload):
+        self.payloads.append(payload)
+        if self.reject:
+            return ActivityPostResult(ok=False, status_code=200, body={"isSuccess": False}, error_message="rejected")
+        return ActivityPostResult(ok=True, status_code=200, body={"isSuccess": True})
+
+
+def test_publish_batch_posts_one_per_housebill_and_logs(caplog):
+    jobs = [_job("H1", "p1"), _job("H2", "p2")]
+    outcome = ScrapeBatchResult(
+        requested=["p1", "p2"],
+        received={"p1": {"referenceNumbers": {"proNumber": "p1"}, "shipment": {"status": "In Transit"}}},
+        outcomes={"p1": "found"},
+        summaries={"p1": {}},
+        missing=["p2"],
+    )
+    backend = RecordingBackend()
+    carrier = SaiaCarrier(runtime_config=jobs[0].carrier)
+
+    class Settings:
+        dry_run = False
+        post_errors_to_tms = False
+
+    with caplog.at_level("INFO"):
+        stats = asyncio.run(publish_batch(Settings(), backend, carrier, jobs, "run1", outcome))
+
+    assert stats["posted"] == 2
+    by_hb = {p["housebill"]: p for p in backend.payloads}
+    assert by_hb["H1"]["mlStatus"] == 3
+    assert by_hb["H2"]["mlStatus"] == 4
+    assert "missing" in by_hb["H2"]["mlLog"]
+    assert "--- scrape capture housebill=H1 pro=p1 ---" in caplog.text
+    assert "--- TMS payload (AddCarrierActivity) housebill=H1 pro=p1 ---" in caplog.text
+
+
+def test_publish_batch_skips_or_posts_errors_and_handles_rejection(caplog):
+    jobs = [_job("HB1", "PRO1")]
+    outcome = ScrapeBatchResult(
+        requested=["PRO1"],
+        received={},
+        outcomes={"PRO1": "error"},
+        summaries={"PRO1": {"error_type": "RuntimeError", "error_message": "Browser launch failed", "failed_step": "launch browser"}},
+        missing=["PRO1"],
+        failed_step="launch browser",
+        error_type="RuntimeError",
+        error_message="Browser launch failed",
+        first_error="RuntimeError@launch browser",
+    )
+    carrier = SaiaCarrier(runtime_config=jobs[0].carrier)
+
+    class SkipErrSettings:
+        dry_run = False
+        post_errors_to_tms = False
+
+    backend_skip = RecordingBackend()
+    with caplog.at_level("WARNING"):
+        stats = asyncio.run(publish_batch(SkipErrSettings(), backend_skip, carrier, jobs, "r1", outcome))
+    assert stats == {"posted": 0, "skipped": 1, "failed": 0}
+    assert backend_skip.payloads == []
+
+    class PostErrSettings:
+        dry_run = False
+        post_errors_to_tms = True
+
+    backend_post = RecordingBackend()
+    stats_post = asyncio.run(publish_batch(PostErrSettings(), backend_post, carrier, jobs, "r2", outcome))
+    assert stats_post["posted"] == 1
+    assert backend_post.payloads[0]["mlStatus"] == 4
+    assert "RuntimeError: Browser launch failed @launch browser" in backend_post.payloads[0]["mlError"]
+
+    backend_reject = RecordingBackend(reject=True)
+    stats_rej = asyncio.run(publish_batch(PostErrSettings(), backend_reject, carrier, jobs, "r3", outcome))
+    assert stats_rej["posted"] == 0
+    assert stats_rej["failed"] == 1
