@@ -14,7 +14,11 @@ from app.carriers.shared.parsing import (
     strip_time_offset,
 )
 from app.models import TrackingEvent, TrackingJob, TrackingResult
-from app.tms.payload import ActivityContext, CarrierActivityPayload, build_activity_payload
+from app.tms.payload import (
+    ActivityContext,
+    CarrierActivityPayload,
+    build_activity_payload,
+)
 
 
 def _compose_estes_timestamp(date_val: Any, time_val: Any, *, preserve_offset: bool = True) -> str | None:

@@ -37,7 +37,11 @@ from app.models import (
     TrackingJob,
     TrackingResult,
 )
-from app.tms.payload import ActivityContext, CarrierActivityPayload, build_activity_payload
+from app.tms.payload import (
+    ActivityContext,
+    CarrierActivityPayload,
+    build_activity_payload,
+)
 
 logger = logging.getLogger(__name__)
 

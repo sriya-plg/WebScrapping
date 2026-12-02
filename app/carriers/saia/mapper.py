@@ -11,7 +11,11 @@ from app.carriers.shared.parsing import (
     status_from_text,
 )
 from app.models import TrackingEvent, TrackingJob, TrackingResult
-from app.tms.payload import ActivityContext, CarrierActivityPayload, build_activity_payload
+from app.tms.payload import (
+    ActivityContext,
+    CarrierActivityPayload,
+    build_activity_payload,
+)
 
 
 def _compose_date_time(date_val: Any, time_val: Any) -> str | None:

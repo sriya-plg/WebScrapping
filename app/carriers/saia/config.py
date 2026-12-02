@@ -30,7 +30,7 @@ class SaiaConfig(CarrierDefinition):
 SAIA_CONFIG = SaiaConfig(
     code="SAIA",
     name="Saia LTL Freight",
-    aliases=("SAIA_LTL", "SAI001"),
+    aliases=("SAI001",),
     browser=BrowserConfig(engine="patchright", headless=False, channel="chrome"),
     limits=CarrierLimits(
         retries=2,

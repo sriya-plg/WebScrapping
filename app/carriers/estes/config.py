@@ -32,7 +32,7 @@ class EstesConfig(CarrierDefinition):
 ESTES_CONFIG = EstesConfig(
     code="ESTES",
     name="Estes Express Lines",
-    aliases=("EXLA", "ESTE03"),
+    aliases=("ESTE03",),
     browser=BrowserConfig(engine="playwright_stealth", headless=False),
     limits=CarrierLimits(retries=3, max_concurrency=1, min_delay_s=4.0, max_delay_s=11.0),
     batch_size=20,

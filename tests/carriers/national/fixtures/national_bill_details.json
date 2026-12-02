@@ -1,0 +1,49 @@
+{
+  "TLORDER": {
+    "ACTUAL_DELIVERY": "2025-12-02 12:27:45.000000",
+    "DETAIL_LINE_ID": "7539680",
+    "BILL_NUMBER": "B1707358    ",
+    "CREATED_BY": "SUPADM",
+    "CREATED_TIME": "2025-11-26 13:40:55.798000",
+    "ORIGNAME": "PEGASUS LOGISTICS - NON BILL - BAL",
+    "ORIGADDR1": "8700 ROBERT FULTON DR",
+    "ORIGCITY": "COLUMBIA",
+    "ORIGPROV": "MD",
+    "ORIGPC": "21046",
+    "DESTNAME": "FIRST WATCH 0146",
+    "DESTADDR1": "15471 EXCELSIOR DR",
+    "DESTCITY": "BOWIE",
+    "DESTPROV": "MD",
+    "DESTPC": "20716",
+    "ORIG_zone_desc": "",
+    "DEST_zone_desc": "",
+    "PICKUP_AT_zone_desc": ""
+  },
+  "TLDTL": [
+    {
+      "SEQUENCE": "10587264",
+      "ORDER_ID": "7539680",
+      "PIECES": "1",
+      "DESCRIPTION": "",
+      "PALLETS": "0.00000000000000E+000",
+      "WEIGHT": "3.10000000000000E+002"
+    }
+  ],
+  "ODRSTAT": [
+    {
+      "ORDER_ID": "7539680",
+      "OS_LEG_ID": "2198137",
+      "OS_STATUS_CODE": "OFDL",
+      "S_SHORT_DESCRIPTION": "OUT FOR DELIVERY",
+      "OS_CHANGED": "2025-12-02 07:55:00.000000",
+      "OS_STAT_COMMENT": ""
+    }
+  ],
+  "TRACE": [
+    {
+      "TRACE_TYPE": "B",
+      "TRACE_NUMBER": "139007859",
+      "DESC": "Bill of Lading"
+    }
+  ]
+}

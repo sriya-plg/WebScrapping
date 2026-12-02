@@ -344,7 +344,23 @@ class _PWSession(BrowserSession):
             asyncio.create_task(handle(resp))
         )
 
-        self.page.on("response", listener)
+        attached_pages: list[Any] = []
+
+        def attach_page(target_page: Any) -> None:
+            if target_page is not None and target_page not in attached_pages:
+                attached_pages.append(target_page)
+                target_page.on("response", listener)
+
+        def on_new_page(new_page: Any) -> None:
+            attach_page(new_page)
+
+        pages = list(getattr(self.context, "pages", None) or [self.page])
+        if self.page not in pages:
+            pages.append(self.page)
+        for target_page in pages:
+            attach_page(target_page)
+        if hasattr(self.context, "on"):
+            self.context.on("page", on_new_page)
 
         try:
             await action()
@@ -376,10 +392,19 @@ class _PWSession(BrowserSession):
             stop_reason = f"action_error:{type(exc).__name__}"
             raise
         finally:
-            self.page.remove_listener(
-                "response",
-                listener,
-            )
+            if hasattr(self.context, "remove_listener"):
+                try:
+                    self.context.remove_listener("page", on_new_page)
+                except Exception:
+                    pass
+            for target_page in attached_pages:
+                try:
+                    target_page.remove_listener(
+                        "response",
+                        listener,
+                    )
+                except Exception:
+                    pass
 
             await asyncio.gather(
                 *tasks,
