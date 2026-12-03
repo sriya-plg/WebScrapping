@@ -324,7 +324,7 @@ class _PWSession(BrowserSession):
 
             counts["json_responses"] += 1
             try:
-                data = await resp.json()
+                data = await asyncio.wait_for(resp.json(), timeout=10.0)
             except Exception:
                 counts["json_parse_errors"] += 1
                 return
@@ -381,10 +381,12 @@ class _PWSession(BrowserSession):
                 listener,
             )
 
-            await asyncio.gather(
-                *tasks,
-                return_exceptions=True,
-            )
+            if tasks:
+                _done, pending = await asyncio.wait(tasks, timeout=2.0)
+                for task in pending:
+                    task.cancel()
+                if pending:
+                    await asyncio.gather(*pending, return_exceptions=True)
             logger.info(
                 "browser response capture summary duration_s=%.2f stop_reason=%s "
                 "responses=%s json_responses=%s json_parse_errors=%s statuses=%s "

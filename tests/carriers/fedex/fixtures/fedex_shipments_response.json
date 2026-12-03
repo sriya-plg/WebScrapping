@@ -1,0 +1,998 @@
+{
+  "transactionId": "beb3fbee-d829-4deb-af09-e5db07ccf5c2",
+  "output": {
+    "packages": [
+      {
+        "returnToShipper": false,
+        "toContact": {
+          "name": "",
+          "companyName": "",
+          "phoneNumber": ""
+        },
+        "additionalInformation": {},
+        "delayDetail": {
+          "type": "",
+          "subType": "",
+          "status": ""
+        },
+        "ppodImageAvailable": false,
+        "ppodImage": null,
+        "trackingNbr": "880002618011",
+        "trackingQualifier": "12031~880002618011~FDEG",
+        "trackingCarrierCd": "FDXG",
+        "trackingCarrierDesc": "FedEx Ground",
+        "displayTrackingNbr": "880002618011",
+        "shipperCmpnyName": "",
+        "shipperName": "",
+        "shipperAddress": {
+          "streetLines": [],
+          "city": "MILPITAS",
+          "stateOrProvinceCode": "CA",
+          "postalCode": "",
+          "countryCode": "US",
+          "residential": false,
+          "classification": "",
+          "urbanizationCode": "",
+          "countryName": "United States"
+        },
+        "shipperPhoneNbr": "",
+        "shippedBy": "",
+        "recipientCmpnyName": "",
+        "recipientName": "",
+        "recipientAddress": {
+          "streetLines": [],
+          "city": "PAULSBORO",
+          "stateOrProvinceCode": "NJ",
+          "postalCode": "",
+          "countryCode": "US",
+          "residential": false,
+          "classification": "",
+          "urbanizationCode": "",
+          "countryName": "United States"
+        },
+        "recipientPhoneNbr": "",
+        "recipientFDMICountrySupported": false,
+        "guestAuthEnabled": true,
+        "guestAuthEnabledFlow": [
+          "RTH",
+          "HAL_STREETLINES",
+          "SIGN_FOR_PACKAGE",
+          "ST_MANAGE",
+          "ST_DELAY",
+          "REPORT_MISSING_PACKAGE",
+          "HR_STREETLINES",
+          "MAP_VIEW",
+          "ST_DISPUTE"
+        ],
+        "driverName": "",
+        "driverImage": {},
+        "availableMaps": [],
+        "shippedTo": "",
+        "keyStatus": "Delivered",
+        "keyStatusCD": "DL",
+        "lastScanStatus": "Delivered",
+        "lastScanDateTime": "2026-11-23T09:42:47-05:00",
+        "receivedByNm": "CHALLIGAN",
+        "subStatus": "Signed for by: CHALLIGAN",
+        "mainStatus": "",
+        "statusBarCD": "DL",
+        "shortStatus": "",
+        "shortStatusCD": "",
+        "statusLocationAddress": {
+          "streetLines": [],
+          "city": "Paulsboro",
+          "stateOrProvinceCode": "NJ",
+          "postalCode": "",
+          "countryCode": "US",
+          "residential": false,
+          "classification": "",
+          "urbanizationCode": "",
+          "countryName": "United States"
+        },
+        "statusWithDetails": "Delivered: 23/11/2026 09:42 Signed for by:CHALLIGAN; Paulsboro, NJ",
+        "halType": "",
+        "halCmpnyName": "",
+        "shipDt": "2026-11-16T00:00:00+00:00",
+        "displayShipDt": "16/11/2026",
+        "displayShipTm": "",
+        "displayShipDateTime": "16/11/2026",
+        "pickupDt": "2026-11-16T00:00:00+00:00",
+        "displayPickupDt": "16/11/2026",
+        "displayPickupTm": "",
+        "displayPickupDateTime": "16/11/2026",
+        "estDeliveryDt": "",
+        "estDeliveryTm": "",
+        "displayEstDeliveryDt": "",
+        "displayEstDeliveryTm": "",
+        "displayEstDeliveryDateTime": "",
+        "actDeliveryDt": "2026-11-23T09:42:47-05:00",
+        "displayActDeliveryDt": "23/11/2026",
+        "displayActDeliveryTm": "09:42",
+        "displayActDeliveryDateTime": "23/11/2026 09:42",
+        "tenderedDt": "2026-11-16T00:00:00+00:00",
+        "displayTenderedDt": "16/11/2026",
+        "displayTenderedTm": "",
+        "displayTenderedDateTime": "16/11/2026",
+        "apptDeliveryDt": "",
+        "displayApptDeliveryDt": "",
+        "displayApptDeliveryTm": "",
+        "displayApptDeliveryDateTime": "",
+        "eDDFallbackToCommitIndicator": false,
+        "nickName": "",
+        "note": "",
+        "attemptedDelivery": "",
+        "availableAtStation": "",
+        "codDetail": {
+          "codAmount": {
+            "amount": 0.0
+          }
+        },
+        "matchedAccountList": [
+          ""
+        ],
+        "fxfAdvanceETA": "",
+        "fxfAdvanceReason": "",
+        "fxfAdvanceStatusCode": "",
+        "fxfAdvanceStatusDesc": "",
+        "destLink": "",
+        "originLink": "",
+        "hasBillOfLadingImage": false,
+        "hasBillPresentment": false,
+        "signatureRequired": 0,
+        "totalKgsWgt": "",
+        "displayTotalKgsWgt": "",
+        "totalLbsWgt": "",
+        "displayTotalLbsWgt": "",
+        "displayTotalWgt": "",
+        "pkgKgsWgt": "1.36",
+        "displayPkgKgsWgt": "1.36 kgs",
+        "pkgLbsWgt": "3.0",
+        "displayPkgLbsWgt": "3 lbs",
+        "displayPkgWgt": "3 lbs / 1.36 kgs",
+        "totalDIMLbsWgt": "",
+        "displayTotalDIMLbsWgt": "",
+        "totalDIMKgsWgt": "",
+        "displayTotalDIMKgsWgt": "",
+        "displayTotalDIMWgt": "",
+        "dimensions": "20x15x6 in.",
+        "masterTrackingNbr": "",
+        "masterQualifier": "",
+        "masterCarrierCD": "",
+        "originalOutboundTrackingNbr": "",
+        "originalOutboundQualifier": "",
+        "originalOutboundCarrierCD": "",
+        "invoiceNbrList": [
+          ""
+        ],
+        "referenceList": [
+          ""
+        ],
+        "doorTagNbrList": [
+          ""
+        ],
+        "referenceDescList": [
+          ""
+        ],
+        "purchaseOrderNbrList": [
+          ""
+        ],
+        "billofLadingNbrList": [
+          ""
+        ],
+        "shipperRefList": [
+          ""
+        ],
+        "rmaList": [
+          ""
+        ],
+        "deptNbrList": [
+          ""
+        ],
+        "shipmentIdList": [
+          ""
+        ],
+        "tcnList": [
+          ""
+        ],
+        "partnerCarrierNbrList": [
+          ""
+        ],
+        "hasAssociatedShipments": false,
+        "hasAssociatedReturnShipments": false,
+        "isDistributedService": false,
+        "assocShpGrp": 0,
+        "drTgGrp": [
+          "0"
+        ],
+        "associationInfoList": [
+          {
+            "trackingNumberInfo": {
+              "trackingNumber": "",
+              "trackingQualifier": "",
+              "trackingCarrier": "",
+              "processingParameters": {
+                "returnDetailedErrors": false,
+                "anonymousTransaction": false,
+                "returnLocalizedDateTime": false,
+                "debug": false
+              }
+            },
+            "associatedType": ""
+          }
+        ],
+        "returnReason": "",
+        "returnRelationship": "",
+        "skuItemUpcCdList": [
+          ""
+        ],
+        "receiveQtyList": [
+          ""
+        ],
+        "itemDescList": [
+          ""
+        ],
+        "partNbrList": [
+          ""
+        ],
+        "serviceCD": "FEDEX_GROUND",
+        "serviceDesc": "FedEx Ground",
+        "serviceShortDesc": "FG",
+        "packageType": "PACKAGE",
+        "packaging": "Package",
+        "clearanceDetailLink": "",
+        "showClearanceDetailLink": false,
+        "manufactureCountryCDList": [
+          ""
+        ],
+        "commodityCDList": [
+          ""
+        ],
+        "commodityDescList": [
+          ""
+        ],
+        "cerNbrList": [
+          ""
+        ],
+        "cerComplaintCDList": [
+          ""
+        ],
+        "cerComplaintDescList": [
+          ""
+        ],
+        "cerEventDateList": [
+          ""
+        ],
+        "displayCerEventDateList": [
+          ""
+        ],
+        "totalPieces": "1",
+        "specialHandlingServicesList": [
+          ""
+        ],
+        "shipmentType": "",
+        "pkgContentDesc1": "",
+        "pkgContentDesc2": "",
+        "docAWBNbr": "",
+        "originalCharges": "",
+        "transportationCD": "",
+        "transportationDesc": "",
+        "dutiesAndTaxesCD": "",
+        "dutiesAndTaxesDesc": "",
+        "origPieceCount": "",
+        "destPieceCount": "",
+        "billNoteMsg": "",
+        "goodsClassificationCD": "",
+        "receipientAddrQty": "0",
+        "deliveryAttempt": "0",
+        "codReturnTrackNbr": "",
+        "returnMovementStatus": "",
+        "scanEventList": [
+          {
+            "date": "2026-11-23",
+            "time": "09:42:47",
+            "gmtOffset": "-05:00",
+            "status": "Delivered",
+            "statusCD": "DL",
+            "scanLocation": "Paulsboro, NJ",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": true
+          },
+          {
+            "date": "2026-11-23",
+            "time": "05:49:00",
+            "gmtOffset": "-05:00",
+            "status": "On FedEx vehicle for delivery",
+            "statusCD": "OD",
+            "scanLocation": "BARRINGTON, NJ",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-23",
+            "time": "05:42:00",
+            "gmtOffset": "-05:00",
+            "status": "At local FedEx facility",
+            "statusCD": "AR",
+            "scanLocation": "BARRINGTON, NJ",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-23",
+            "time": "03:05:41",
+            "gmtOffset": "-05:00",
+            "status": "Departed FedEx location",
+            "statusCD": "DP",
+            "scanLocation": "FAIRLESS HILLS, PA",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-23",
+            "time": "00:09:00",
+            "gmtOffset": "-05:00",
+            "status": "Arrived at FedEx location",
+            "statusCD": "AR",
+            "scanLocation": "FAIRLESS HILLS, PA",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-22",
+            "time": "15:58:14",
+            "gmtOffset": "-05:00",
+            "status": "On the way",
+            "statusCD": "IT",
+            "scanLocation": "NORTH BERGEN TWP, NJ",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-21",
+            "time": "15:13:44",
+            "gmtOffset": "-05:00",
+            "status": "On the way",
+            "statusCD": "IT",
+            "scanLocation": "NORTH BALTIMORE, OH",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-20",
+            "time": "13:21:57",
+            "gmtOffset": "-06:00",
+            "status": "On the way",
+            "statusCD": "IT",
+            "scanLocation": "CORTLAND, IL",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-19",
+            "time": "12:00:23",
+            "gmtOffset": "-07:00",
+            "status": "On the way",
+            "statusCD": "IT",
+            "scanLocation": "RAWLINS, WY",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-18",
+            "time": "22:57:23",
+            "gmtOffset": "-08:00",
+            "status": "On the way",
+            "statusCD": "IT",
+            "scanLocation": "WELLS, NV",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-17",
+            "time": "22:30:31",
+            "gmtOffset": "-08:00",
+            "status": "On the way",
+            "statusCD": "IT",
+            "scanLocation": "MANTECA, CA",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-17",
+            "time": "10:18:08",
+            "gmtOffset": "-08:00",
+            "status": "Departed FedEx location",
+            "statusCD": "DP",
+            "scanLocation": "TRACY, CA",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-17",
+            "time": "05:21:00",
+            "gmtOffset": "-08:00",
+            "status": "Arrived at FedEx location",
+            "statusCD": "AR",
+            "scanLocation": "TRACY, CA",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-16",
+            "time": "23:50:53",
+            "gmtOffset": "-08:00",
+            "status": "Left FedEx origin facility",
+            "statusCD": "DP",
+            "scanLocation": "NEWARK, CA",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-16",
+            "time": "20:50:00",
+            "gmtOffset": "-08:00",
+            "status": "Arrived at FedEx location",
+            "statusCD": "AR",
+            "scanLocation": "NEWARK, CA",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-16",
+            "time": "16:20:00",
+            "gmtOffset": "-08:00",
+            "status": "Picked up",
+            "statusCD": "PU",
+            "scanLocation": "NEWARK, CA",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-16",
+            "time": "14:00:00",
+            "gmtOffset": "-08:00",
+            "status": "In FedEx possession",
+            "statusCD": "IP",
+            "scanLocation": "FREMONT, CA",
+            "scanDetails": "At FedEx location",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "084",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          },
+          {
+            "date": "2026-11-13",
+            "time": "17:06:00",
+            "gmtOffset": "-08:00",
+            "status": "Shipment information sent to FedEx",
+            "statusCD": "OC",
+            "scanLocation": "",
+            "scanDetails": "",
+            "scanDetailsHtml": "",
+            "rtrnShprTrkNbr": "",
+            "statusExceptionCode": "",
+            "delayDetail": {
+              "type": "",
+              "subType": "",
+              "status": ""
+            },
+            "exception": false,
+            "delException": false,
+            "clearanceDelay": false,
+            "delivered": false
+          }
+        ],
+        "originAddress": {
+          "streetLines": [],
+          "city": "NEWARK",
+          "stateOrProvinceCode": "CA",
+          "postalCode": "",
+          "countryCode": "US",
+          "residential": false,
+          "classification": "",
+          "urbanizationCode": "",
+          "countryName": "United States"
+        },
+        "originLocationID": "0943",
+        "originTermCity": "NEWARK",
+        "originTermStateCD": "CA",
+        "destLocationAddress": {
+          "streetLines": [],
+          "city": "BARRINGTON",
+          "stateOrProvinceCode": "NJ",
+          "postalCode": "",
+          "countryCode": "US",
+          "residential": false,
+          "classification": "",
+          "urbanizationCode": "",
+          "countryName": "United States"
+        },
+        "destLocationID": "0081",
+        "destLocationTermCity": "BARRINGTON",
+        "destLocationTermStateCD": "NJ",
+        "destAddress": {
+          "streetLines": [],
+          "city": "PAULSBORO",
+          "stateOrProvinceCode": "NJ",
+          "postalCode": "",
+          "countryCode": "US",
+          "residential": false,
+          "classification": "",
+          "urbanizationCode": "",
+          "countryName": "United States"
+        },
+        "halAddress": {
+          "streetLines": [
+            ""
+          ],
+          "city": "",
+          "stateOrProvinceCode": "",
+          "postalCode": "",
+          "countryCode": "",
+          "residential": false,
+          "classification": "",
+          "urbanizationCode": "",
+          "countryName": ""
+        },
+        "actualDelAddrCity": "Paulsboro",
+        "actualDelAddrStateCD": "NJ",
+        "actualDelAddrZipCD": "",
+        "actualDelAddrCntryCD": "US",
+        "actualDelAddrStreetLines": [],
+        "totalTransitMiles": "",
+        "excepReasonList": [
+          ""
+        ],
+        "excepReasonCodeList": [
+          ""
+        ],
+        "excepActionList": [
+          ""
+        ],
+        "exceptionReason": "",
+        "exceptionAction": "",
+        "statusDetailsList": [
+          ""
+        ],
+        "trackErrCD": "",
+        "destTZ": "-05:00",
+        "originTZ": "-08:00",
+        "isMultiStat": "0",
+        "multiStatList": [
+          {
+            "multiPiec": "",
+            "multiTm": "",
+            "multiDispTm": "",
+            "multiSta": ""
+          }
+        ],
+        "maskMessage": "",
+        "deliveryService": "",
+        "milestoDestination": "",
+        "terms": "Shipper",
+        "payorAcctNbr": "",
+        "meterNumber": "",
+        "originUbanizationCode": "",
+        "originCountryName": "",
+        "halUrbanizationCD": "",
+        "actualDelAddrUrbanizationCD": "",
+        "actualDelAddrCountryName": "",
+        "destUrbanizationCD": "",
+        "destCountryName": "",
+        "delToDesc": "",
+        "recpShareID": "",
+        "shprShareID": "",
+        "requestedAppointmentInfoList": [
+          {
+            "spclInstructDesc": "",
+            "delivOptn": "",
+            "delivOptnStatus": "",
+            "reqApptWdw": "",
+            "reqApptDesc": "",
+            "rerouteTRKNbr": "",
+            "beginTm": "",
+            "endTm": ""
+          }
+        ],
+        "defaultCDOType": "RTH",
+        "returnAuthorizationName": "",
+        "totalCustomsValueAmount": "",
+        "totalCustomsValueCurrency": "",
+        "packageInsuredValueAmount": "",
+        "packageInsuredValueCurrency": "",
+        "estDelTimeWindow": {
+          "estDelTmWindowStart": "",
+          "estDelTmWindowEnd": "",
+          "displayEstDelTmWindowTmStart": "",
+          "displayEstDelTmWindowTmEnd": "",
+          "preDeliveryConfirmationAvailable": false
+        },
+        "standardTransitTimeWindow": {
+          "stdTransitTimeStart": "",
+          "displayStdTransitTimeStart": "",
+          "stdTransitTimeEnd": "2026-11-23T00:00:00+00:00",
+          "displayStdTransitTimeEnd": ""
+        },
+        "standardTransitDate": {
+          "stdTransitDate": "2026-11-23T00:00:00+00:00",
+          "displayStdTransitDate": "23/11/2026"
+        },
+        "pkgDimIn": "20x15x6 in.",
+        "pkgDimCm": "50.8x38.1x15.24 cms",
+        "returnedToShipperTrackNbr": "",
+        "commodityInfoList": [
+          {
+            "countryOfManufacture": "",
+            "harmonizedCode": "",
+            "description": ""
+          }
+        ],
+        "statusActionDesc": "",
+        "destinationGeoCoordinate": {
+          "latitude": 0.0,
+          "longitude": 0.0,
+          "altitude": 0.0,
+          "accuracy": 0.0,
+          "altitudeAccuracy": 0.0,
+          "heading": 0.0,
+          "speed": 0.0
+        },
+        "serviceCommitMessage": "",
+        "serviceCommitMessageType": "",
+        "lastUpdateDestinationAddress": {
+          "streetLines": [],
+          "city": "PAULSBORO",
+          "stateOrProvinceCode": "NJ",
+          "postalCode": "",
+          "countryCode": "US",
+          "residential": false,
+          "addressVerificationId": "6qgo187b9yv5h0zqyldjbyj7k",
+          "classification": "",
+          "urbanizationCode": "",
+          "countryName": "United States",
+          "shareId": "6qgo187b9yv5h0zqyldjbyj7k"
+        },
+        "toDestinationAddress": {
+          "streetLines": [],
+          "city": "PAULSBORO",
+          "stateOrProvinceCode": "NJ",
+          "postalCode": "",
+          "countryCode": "US",
+          "residential": false,
+          "addressVerificationId": "6qgo187b9yv5h0zqyldjbyj7k",
+          "classification": "",
+          "urbanizationCode": "",
+          "countryName": "United States",
+          "shareId": "6qgo187b9yv5h0zqyldjbyj7k"
+        },
+        "halAddressLocationId": "",
+        "streetGeoCoordinate": {
+          "mapId": "",
+          "localTimeStamp": "",
+          "gmtTimeStamp": ""
+        },
+        "piecesPerShipment": "0",
+        "totalPiecesPerMPSShipment": "0",
+        "shipperAccountNumber": "",
+        "shipperCompanyIndicator": "",
+        "coBrandedLogoLocation": "",
+        "coBrandedLogoUrl": "",
+        "coBrandedCouponLocation": "",
+        "coBrandedCouponUrl": "",
+        "coBrandedLogoAltTxt": "",
+        "coBrandedCouponAltTxt": "",
+        "brokerName": "",
+        "brokerCompanyName": "",
+        "buyerSoldToPartyName": "",
+        "buyerSoldToPartyCompanyName": "",
+        "importerOfRecordCompanyName": "",
+        "importerOfRecordName": "",
+        "consolidationDetails": [
+          {
+            "consolidationId": "",
+            "count": 0.0
+          }
+        ],
+        "exclusionReasonDetails": [
+          {
+            "exclusionReasonDescription": ""
+          }
+        ],
+        "eligibleDeliveryOptions": [
+          "DISPUTE_DELIVERY"
+        ],
+        "successful": true,
+        "indirectSignatureReleaseEligible": false,
+        "mps": false,
+        "gmps": false,
+        "matched": false,
+        "droppedOff": false,
+        "delayed": false,
+        "mpstype": "",
+        "exception": false,
+        "consolidationDetail": false,
+        "exclusionReason": false,
+        "inTransit": false,
+        "inProgress": true,
+        "delException": false,
+        "clearanceDelay": false,
+        "delivered": true,
+        "hal": false,
+        "onSchedule": false,
+        "deliveryToday": false,
+        "shipmentException": false,
+        "inFedExPossession": false,
+        "documentAvailable": false,
+        "save": false,
+        "fsm": false,
+        "watch": false,
+        "historical": false,
+        "tenderedNotification": false,
+        "deliveredNotification": true,
+        "exceptionNotification": false,
+        "currentStatusNotification": false,
+        "anticipatedShipDtLabel": false,
+        "shipPickupDtLabel": true,
+        "actualPickupLabel": false,
+        "orderReceivedLabel": false,
+        "estimatedDeliveryDtLabel": false,
+        "deliveryDtLabel": false,
+        "actualDeliveryDtLabel": true,
+        "orderCompleteLabel": false,
+        "tenderedDtLabel": false,
+        "shipDtLabel": false,
+        "estDelTmWindowLabel": false,
+        "outboundDirection": false,
+        "inboundDirection": false,
+        "thirdpartyDirection": false,
+        "unknownDirection": false,
+        "fxfAdvanceNotice": true,
+        "spod": true,
+        "signatureAvailable": true,
+        "signatureThumbnailAvailable": false,
+        "originalOutBound": false,
+        "childPackage": false,
+        "parentPackage": false,
+        "reclassifiedAsSingleShipment": false,
+        "duplicate": false,
+        "maskShipper": false,
+        "halEligible": false,
+        "beforePossessionStatus": false,
+        "fedexOfficeOnlineOrders": false,
+        "fedexOfficeInStoreOrders": false,
+        "multipleStop": false,
+        "customCritical": false,
+        "invalid": false,
+        "notFound": false,
+        "freight": false,
+        "haladdress": false,
+        "preDeliveryConfirmationEDTW": false,
+        "rerouteEligible": false,
+        "rescheduleEligible": false,
+        "estimatedDeliveryDateChangeNotification": false,
+        "residential": false,
+        "destResidential": false,
+        "originResidential": false,
+        "halresidential": false,
+        "actualDelAddrResidential": false,
+        "rthavailableCD": "",
+        "reqEstDelDt": false,
+        "cdoeligible": false,
+        "cdoexists": false,
+        "cdoinfoList": [
+          {
+            "spclInstructDesc": "",
+            "delivOptn": "",
+            "delivOptnStatus": "",
+            "reqApptWdw": "",
+            "reqApptDesc": "",
+            "rerouteTRKNbr": "",
+            "beginTm": "",
+            "endTm": ""
+          }
+        ],
+        "mtchdByRecShrID": false,
+        "mtchdByShiprShrID": false,
+        "historicalEDTW": false,
+        "nonHistoricalEDTW": false,
+        "targetedMsg": false,
+        "commodityInfoAvail": false,
+        "canceled": false,
+        "pending": false,
+        "expiring": false,
+        "expired": false,
+        "prePickup": false,
+        "pickup": false,
+        "codrequired": false,
+        "isReturn": false,
+        "isStreetMapEligible": false
+      }
+    ],
+    "passedLoggedInCheck": false,
+    "passedGuestAuthCheck": false
+  }
+}
