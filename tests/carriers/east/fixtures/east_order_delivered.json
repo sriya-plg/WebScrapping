@@ -1,0 +1,193 @@
+{
+  "order": {
+    "uuid": "a6dd2479-ccdb-4023-989d-85bdf03f2ea7",
+    "name": "309319",
+    "createdAt": "2026-11-25T19:59:58.500Z",
+    "updatedAt": "2026-11-30T20:12:00.000Z",
+    "status": "DELIVERED",
+    "detailedStatus": "Complete",
+    "detailedStatusV2": "COMPLETE",
+    "receivedDate": "2026-11-25T20:00:40.580Z",
+    "pickedDate": null,
+    "dateMarkedOnHand": "2026-11-25T20:00:40.580Z",
+    "dateMarkedReceivedAtOrigin": null,
+    "dateMarkedLoaded": null,
+    "cancelled": null,
+    "refusedDate": null,
+    "refusedBy": null,
+    "refusedReason": null,
+    "isOnHand": false,
+    "onHold": false,
+    "osd": false,
+    "hasDamage": false,
+    "hasShortage": false,
+    "hasDriverPod": true,
+    "notes": "",
+    "externalNotes": null,
+    "refNumbers": [],
+    "secondaryRefNumber": null,
+    "tertiaryRefNumber": null,
+    "pieceCountFromPackages": 1,
+    "weight": 564,
+    "service": {
+      "uuid": "1b681ac7-7ebf-41c1-88e4-3a7968d49318",
+      "name": "delivery"
+    },
+    "vehicleType": null,
+    "company": {
+      "uuid": "c0c95c2a-42f2-4374-a3f4-1f4435d21a6e",
+      "name": "East Coast Logistics",
+      "timeZone": "America/New_York",
+      "standardCarrierAlphaCode": "ECGC",
+      "alternateStandardCarrierAlphaCode": "ECFK"
+    },
+    "contact": {
+      "uuid": "b98b0efa-36fc-46e2-9d7c-d1fec94b4ad6",
+      "displayName": "Pegasus Logistics Group"
+    },
+    "standardOrderFields": {
+      "hawb": "23705774",
+      "houseAirwayBillOfLadingNumber": null,
+      "shipperBillOfLadingNumber": "23705774",
+      "masterAirwayBillOfLadingNumber": "97895820",
+      "purchaseOrderNumber": null,
+      "weightUnits": "POUNDS",
+      "measurementUnits": "INCHES"
+    },
+    "shipments": [
+      {
+        "uuid": "874b885f-8d16-434f-a5dc-a16bb54b5f69",
+        "name": "309319-SHIP-1",
+        "status": "DELIVERED",
+        "shipmentType": "REGULAR",
+        "dateMarkedOfd": "2026-11-30T13:30:00.000Z",
+        "dateMarkedFinalized": null,
+        "hasSignedPOD": true,
+        "shipperAddress": null,
+        "consigneeAddress": {
+          "name": "[SANITIZED CONSIGNEE]",
+          "line1": "325 BOWLES ROAD",
+          "line2": "",
+          "city": "AGAWAM",
+          "state": "MA",
+          "zip": "01001",
+          "country": "UNITED STATES",
+          "latitude": 42.057094,
+          "longitude": -72.661538,
+          "timeZone": "America/New_York"
+        },
+        "standardShipmentFields": {
+          "pickupOrDelivery": "DELIVERY",
+          "deadlineDate": "2026-12-02T17:00:00.000Z",
+          "deliveryDate": null,
+          "weight": 564,
+          "service": {
+            "uuid": "1b681ac7-7ebf-41c1-88e4-3a7968d49318",
+            "name": "delivery"
+          }
+        },
+        "legs": [
+          {
+            "uuid": "cf59c26b-a260-47a6-8c07-1ee16aefdde9",
+            "status": "COMPLETED",
+            "completedAt": "2026-11-30T20:11:22.173Z",
+            "drivers": [],
+            "endStop": {
+              "uuid": "east-del-stop-1",
+              "stopType": "DELIVERY",
+              "status": "COMPLETED",
+              "appointmentTime": null,
+              "endAppointmentTime": "2026-12-02T22:00:00.000Z",
+              "arrivedAt": "2026-11-30T19:55:00.000Z",
+              "completedAt": "2026-11-30T20:11:22.173Z",
+              "driverCompletedAt": "2026-11-30T20:11:22.173Z",
+              "proofOfDeliverySignee": "Charlene",
+              "timeZone": "America/New_York",
+              "localTimeZone": "America/New_York",
+              "equipment": null,
+              "address": {
+                "name": "[SANITIZED CONSIGNEE]",
+                "line1": "325 BOWLES ROAD",
+                "line2": "",
+                "city": "AGAWAM",
+                "state": "MA",
+                "zip": "01001",
+                "country": "UNITED STATES",
+                "latitude": 42.057094,
+                "longitude": -72.661538,
+                "timeZone": "America/New_York"
+              },
+              "routeSlot": {
+                "ordinal": 6,
+                "route": {
+                  "uuid": "east-route-1",
+                  "date": "2026-11-30T20:00:00.000Z",
+                  "timeZone": "America/New_York",
+                  "driver": null,
+                  "equipments": []
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "packages": [
+      {
+        "uuid": "50bbdc32-7d5e-4b95-b982-257ae450284a",
+        "description": "INCUBATOR",
+        "quantity": 1,
+        "weight": 564,
+        "length": 48,
+        "width": 32,
+        "height": 51,
+        "type": "SKID",
+        "pieces": [
+          {
+            "uuid": "5f3cb135-867b-4abe-82f9-acee31b5e486",
+            "status": "DELIVERED",
+            "pickedUpAt": null,
+            "deliveredAt": "2026-11-30T20:11:22.173Z",
+            "weight": 564,
+            "quantity": 1,
+            "type": "SKID"
+          }
+        ]
+      }
+    ],
+    "orderEvents": [
+      {
+        "uuid": "east-del-ev-1",
+        "createdAt": "2026-11-25T19:59:58.500Z",
+        "eventType": "ORDER_CREATED",
+        "message": "",
+        "sourceType": "SYSTEM",
+        "targetType": "ORDER"
+      },
+      {
+        "uuid": "east-del-ev-2",
+        "createdAt": "2026-11-30T20:11:22.250Z",
+        "eventType": "STOP_COMPLETED_NOTIFICATION_EMAIL",
+        "message": "",
+        "sourceType": "SYSTEM",
+        "targetType": "CUSTOMER_CONTACT"
+      }
+    ]
+  },
+  "eta": {
+    "874b885f-8d16-434f-a5dc-a16bb54b5f69": {
+      "arrivalTime": "2026-11-30T16:03:12.400Z",
+      "finishTime": "2026-11-30T16:18:12.400Z"
+    }
+  },
+  "documents": [
+    {
+      "uuid": "53c6bbeb-71ae-4d9c-9024-4c30daf2e206",
+      "fileName": "pod-23705774.pdf",
+      "fileType": "application/pdf",
+      "type": "PROOF_OF_DELIVERY",
+      "isDeleted": false,
+      "createdAt": "2026-11-30T20:11:41.851Z"
+    }
+  ]
+}

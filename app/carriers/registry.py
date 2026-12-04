@@ -10,12 +10,14 @@ from app.carriers.base import BaseCarrier
 from app.carriers.estes import EstesCarrier
 from app.carriers.forward_air import ForwardAirCarrier
 from app.carriers.saia import SaiaCarrier
+from app.carriers.trypallet.env_config import load_trypallet_carriers
 from app.models import CarrierConfig
 
 BUILTIN_CARRIERS: tuple[type[BaseCarrier], ...] = (
     EstesCarrier,
     ForwardAirCarrier,
     SaiaCarrier,
+    *load_trypallet_carriers(),
 )
 
 

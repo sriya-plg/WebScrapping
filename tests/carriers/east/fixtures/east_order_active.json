@@ -1,0 +1,232 @@
+{
+  "uuid": "d23f0d3f-b73c-4806-bf39-bd40e933192c",
+  "name": "309814",
+  "createdAt": "2026-11-30T21:40:37.200Z",
+  "updatedAt": "2026-11-30T21:42:46.300Z",
+  "status": "CREATED",
+  "detailedStatus": "Pickup Scheduled",
+  "detailedStatusV2": "PICKUP_SCHEDULED",
+  "receivedDate": null,
+  "pickedDate": null,
+  "dateMarkedOnHand": null,
+  "dateMarkedReceivedAtOrigin": null,
+  "dateMarkedLoaded": null,
+  "cancelled": null,
+  "refusedDate": null,
+  "refusedBy": null,
+  "refusedReason": null,
+  "isOnHand": false,
+  "onHold": false,
+  "osd": null,
+  "hasDamage": false,
+  "hasShortage": false,
+  "hasDriverPod": false,
+  "notes": "",
+  "externalNotes": null,
+  "refNumbers": [],
+  "secondaryRefNumber": null,
+  "tertiaryRefNumber": null,
+  "pieceCountFromPackages": 1,
+  "weight": 210,
+  "service": {
+    "uuid": "33278144-8063-4163-bb47-c3bf5ada328e",
+    "name": "pickup"
+  },
+  "vehicleType": null,
+  "company": {
+    "uuid": "c0c95c2a-42f2-4374-a3f4-1f4435d21a6e",
+    "name": "East Coast Logistics",
+    "timeZone": "America/New_York",
+    "standardCarrierAlphaCode": "ECGC",
+    "alternateStandardCarrierAlphaCode": "ECFK"
+  },
+  "contact": {
+    "uuid": "b98b0efa-36fc-46e2-9d7c-d1fec94b4ad6",
+    "displayName": "Pegasus Logistics Group"
+  },
+  "standardOrderFields": {
+    "hawb": "23707161",
+    "houseAirwayBillOfLadingNumber": null,
+    "shipperBillOfLadingNumber": "23707161",
+    "masterAirwayBillOfLadingNumber": "",
+    "purchaseOrderNumber": null,
+    "weightUnits": "POUNDS",
+    "measurementUnits": "INCHES"
+  },
+  "shipments": [
+    {
+      "uuid": "6e8cec23-df7a-403b-8fcb-11c91656ffb7",
+      "name": "309814-SHIP-1",
+      "status": "CREATED",
+      "shipmentType": "REGULAR",
+      "dateMarkedOfd": null,
+      "dateMarkedFinalized": null,
+      "hasSignedPOD": false,
+      "shipperAddress": null,
+      "consigneeAddress": {
+        "name": "[SANITIZED SHIPPER]",
+        "line1": "152 ROCKWELL RD",
+        "line2": "",
+        "city": "NEWINGTON",
+        "state": "CT",
+        "zip": "06111",
+        "country": "UNITED STATES",
+        "latitude": 41.659981,
+        "longitude": -72.73141,
+        "timeZone": "America/New_York"
+      },
+      "standardShipmentFields": {
+        "pickupOrDelivery": "PICKUP",
+        "deadlineDate": "2026-12-08T17:00:00.000Z",
+        "deliveryDate": null,
+        "weight": 210,
+        "service": {
+          "uuid": "33278144-8063-4163-bb47-c3bf5ada328e",
+          "name": "pickup"
+        }
+      },
+      "legs": [
+        {
+          "uuid": "8af26cb4-0e89-4883-a479-95c3418b5050",
+          "status": "CREATED",
+          "completedAt": null,
+          "drivers": [],
+          "endStop": {
+            "uuid": "8f4e949a-ab24-42f0-acbf-91b643c1fb55",
+            "stopType": "PICKUP",
+            "status": "NOT_ARRIVED",
+            "appointmentTime": "2026-12-01T14:00:00.000Z",
+            "endAppointmentTime": "2026-12-01T20:00:00.000Z",
+            "arrivedAt": null,
+            "completedAt": null,
+            "driverCompletedAt": null,
+            "proofOfDeliverySignee": null,
+            "timeZone": "America/New_York",
+            "localTimeZone": "America/New_York",
+            "equipment": null,
+            "address": {
+              "name": "[SANITIZED SHIPPER]",
+              "line1": "152 ROCKWELL RD",
+              "line2": "",
+              "city": "NEWINGTON",
+              "state": "CT",
+              "zip": "06111",
+              "country": "UNITED STATES",
+              "latitude": 41.659981,
+              "longitude": -72.73141,
+              "timeZone": "America/New_York"
+            },
+            "routeSlot": {
+              "ordinal": 8,
+              "route": {
+                "uuid": "3f96356e-a6ae-4ff7-9282-9a21201b7885",
+                "date": "2026-12-01T20:00:00.000Z",
+                "timeZone": "America/New_York",
+                "driver": null,
+                "equipments": []
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "uuid": "95f7f580-cc3e-4005-8550-578b4b0a664d",
+      "name": "309814-SHIP-2",
+      "status": "CREATED",
+      "shipmentType": "REGULAR",
+      "dateMarkedOfd": null,
+      "dateMarkedFinalized": null,
+      "hasSignedPOD": false,
+      "shipperAddress": null,
+      "consigneeAddress": {
+        "name": "",
+        "line1": "",
+        "line2": null,
+        "city": "",
+        "state": "",
+        "zip": "",
+        "country": "",
+        "latitude": null,
+        "longitude": null
+      },
+      "standardShipmentFields": {
+        "pickupOrDelivery": "TRANSFER",
+        "deadlineDate": null,
+        "deliveryDate": null,
+        "weight": 210,
+        "service": {
+          "uuid": "33278144-8063-4163-bb47-c3bf5ada328e",
+          "name": "pickup"
+        }
+      },
+      "legs": [
+        {
+          "uuid": "1b6b1d2e-3b03-4457-9dd8-217ba215f865",
+          "status": "CREATED",
+          "completedAt": null,
+          "drivers": [],
+          "endStop": {
+            "uuid": "38c74c9b-8822-4641-bff5-90a4863d3600",
+            "stopType": "TRANSFER",
+            "status": "NOT_ARRIVED",
+            "appointmentTime": null,
+            "endAppointmentTime": null,
+            "arrivedAt": null,
+            "completedAt": null,
+            "driverCompletedAt": null,
+            "proofOfDeliverySignee": null,
+            "timeZone": "America/New_York",
+            "localTimeZone": "America/New_York",
+            "equipment": null,
+            "address": {
+              "name": "",
+              "line1": "",
+              "line2": null,
+              "city": "",
+              "state": "",
+              "zip": "",
+              "country": "",
+              "latitude": null,
+              "longitude": null
+            },
+            "routeSlot": null
+          }
+        }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "uuid": "fb22cf75-973a-4d32-94af-06d8fca4ffcd",
+      "description": "AV Equipment",
+      "quantity": 1,
+      "weight": 210,
+      "length": 41,
+      "width": 23,
+      "height": 50,
+      "type": "SKID",
+      "pieces": [
+        {
+          "uuid": "cefd2890-db3c-44b0-89bb-76b13398c65d",
+          "status": "AWAITING",
+          "pickedUpAt": null,
+          "deliveredAt": null,
+          "weight": 210,
+          "quantity": 1,
+          "type": "SKID"
+        }
+      ]
+    }
+  ],
+  "orderEvents": [
+    {
+      "uuid": "east-ev-1",
+      "createdAt": "2026-11-30T21:40:37.200Z",
+      "eventType": "ORDER_CREATED",
+      "message": "",
+      "sourceType": "SYSTEM",
+      "targetType": "ORDER"
+    }
+  ]
+}
