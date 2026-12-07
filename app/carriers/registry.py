@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from app.carriers.base import BaseCarrier
 from app.carriers.estes import EstesCarrier
+from app.carriers.fedex import FedExCarrier
 from app.carriers.forward_air import ForwardAirCarrier
 from app.carriers.saia import SaiaCarrier
 from app.models import CarrierConfig
 
 BUILTIN_CARRIERS: tuple[type[BaseCarrier], ...] = (
     EstesCarrier,
+    FedExCarrier,
     ForwardAirCarrier,
     SaiaCarrier,
 )
