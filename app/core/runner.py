@@ -7,11 +7,13 @@ import os
 import time
 import uuid
 
+from app.browser.session_utils import resolve_headless
 from app.carriers.base import BaseCarrier
 from app.carriers.registry import CarrierRegistry, carrier_registry
-from app.core.diagnostics import log_environment_report, setup_asyncio_exception_handler
 from app.core.intake import build_jobs
 from app.core.publisher import publish_batch
+from app.observability.crash_hooks import setup_asyncio_exception_handler
+from app.observability.env_report import log_environment_report
 from app.logging_setup import (
     carrier_var,
     client_var,
@@ -26,12 +28,7 @@ logger = logging.getLogger(__name__)
 
 
 def _effective_headless(carrier: BaseCarrier) -> bool:
-    env_headless = os.environ.get("BROWSER_HEADLESS") or os.environ.get("HEADLESS")
-    if env_headless is not None:
-        return env_headless.lower() in ("true", "1", "yes")
-    if os.name == "posix" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
-        return True
-    return carrier.browser_config.headless
+    return resolve_headless(carrier.browser_config.headless)
 
 
 def _scraper_debug_enabled() -> bool:

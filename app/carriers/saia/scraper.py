@@ -21,8 +21,8 @@ from app.carriers.shared.browser_actions import (
 )
 from app.carriers.shared.parsing import clean_pro, path_values_any, pro_digits
 from app.carriers.shared.recaptcha import handle_recaptcha
-from app.core.diagnostics import traced_step
-from app.core.exceptions import ChallengeError
+from app.exceptions import ChallengeError
+from app.observability.tracing import traced_step
 from app.logging_setup import log
 from app.models import CaptureOutcome, ScrapeBatchResult, TrackingJob, TrackingResult
 from app.tms.payload import ActivityContext, CarrierActivityPayload

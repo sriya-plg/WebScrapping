@@ -5,6 +5,8 @@ from typing import Any
 
 from app.carriers.saia.config import SAIA_CONFIG
 from app.carriers.shared.parsing import (
+    compose_city_state as _compose_city_state,
+    compose_date_time as _compose_date_time,
     first_non_empty,
     get_path,
     parse_loose_datetime,
@@ -12,19 +14,6 @@ from app.carriers.shared.parsing import (
 )
 from app.models import TrackingEvent, TrackingJob, TrackingResult
 from app.tms.payload import ActivityContext, CarrierActivityPayload, build_activity_payload
-
-
-def _compose_date_time(date_val: Any, time_val: Any) -> str | None:
-    parts = [str(part).strip() for part in (date_val, time_val) if part not in (None, "")]
-    if not parts:
-        return None
-    joined = " ".join(parts)
-    return parse_loose_datetime(joined) or joined
-
-
-def _compose_city_state(city: Any, state: Any) -> str | None:
-    parts = [str(part).strip() for part in (city, state) if part not in (None, "")]
-    return ", ".join(parts) if parts else None
 
 
 def _parse_saia_events(record: dict[str, Any]) -> list[TrackingEvent]:

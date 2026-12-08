@@ -6,6 +6,7 @@ from typing import Any
 
 from app.carriers.fedex.config import FEDEX_CONFIG
 from app.carriers.shared.parsing import (
+    compose_city_state as _compose_city_state,
     first_non_empty,
     get_path,
     parse_loose_datetime,
@@ -35,11 +36,6 @@ def _clean_timezone(value: Any) -> str | None:
     if not text or _NUMERIC_OFFSET_RX.match(text):
         return None
     return text
-
-
-def _compose_city_state(city: Any, state: Any) -> str | None:
-    parts = [part for part in (_clean_str(city), _clean_str(state)) if part]
-    return ", ".join(parts) if parts else None
 
 
 def _split_scan_location(location: str | None) -> tuple[str | None, str | None]:

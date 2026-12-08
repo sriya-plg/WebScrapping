@@ -34,31 +34,18 @@ def build(args=None):
 async def assist(settings, services, registry: CarrierRegistry, code: str, client: str | None = None):
     """Open the backend-provided tracking URL in a headed browser for manual challenge handling."""
     configs = await services.backend.get_carrier_configs()
-    target = code.strip().upper()
-
-    def matches(config) -> bool:
-        candidate = registry.create(config, debug_dir=settings.debug_dir)
-        if candidate is None:
-            return False
-        identifiers = {
-            candidate.code.upper(),
-            config.carrier_code.upper(),
-            *(alias.upper() for alias in candidate.aliases),
-        }
-        return target in identifiers
-
-    config = next((c for c in configs if matches(c)), None)
-    if config is None:
+    config, carrier = registry.match_config(
+        configs,
+        code,
+        client=client,
+        debug_dir=settings.debug_dir,
+    )
+    if config is None or carrier is None:
+        if client:
+            raise SystemExit(
+                f"carrier configuration {code!r} for client {client!r} was not returned by the backend"
+            )
         raise SystemExit(f"carrier configuration {code!r} was not returned by the backend")
-    carrier = registry.create(config, debug_dir=settings.debug_dir)
-    if carrier is None:
-        raise SystemExit(f"no carrier plugin registered for {config.carrier_code!r}")
-    if client and client.strip().casefold() not in {
-        carrier.client_name.casefold(),
-        str(config.bill_to).casefold(),
-        (config.customer_name or "").casefold(),
-    }:
-        raise SystemExit("the selected carrier does not match the requested client/billTo")
     if not config.tracking_url:
         raise SystemExit("backend carrier configuration has no trackingUrl")
 

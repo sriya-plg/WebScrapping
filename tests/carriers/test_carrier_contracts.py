@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import pytest
 
 from app.carriers.base import BaseCarrier
-from app.carriers.registry import CarrierRegistry, carrier_registry
+from app.carriers.registry import CarrierRegistry, carrier_registry, discover_carriers
 from app.models import CarrierConfig, ShipmentRef, TrackingJob
 from app.tms.payload import ActivityContext, CarrierActivityPayload
 
@@ -94,3 +94,43 @@ def test_duplicate_registration_fails_fast():
 
     with pytest.raises(ValueError, match="duplicate carrier key"):
         CarrierRegistry((carrier_registry.all_classes()[0], DuplicateCarrier))
+
+
+def test_auto_discovery_finds_all_builtin_carriers():
+    discovered_codes = sorted(cls.definition.code for cls in discover_carriers())
+    assert {"ESTES", "FEDEX", "FORWARDAIR", "SAIA"}.issubset(set(discovered_codes))
+
+
+def test_registry_match_config_by_code_alias_and_client():
+    configs = [
+        CarrierConfig(
+            id=1,
+            carrierName="Saia",
+            carrierCode="SAI001",
+            trackingUrl="https://www.saia.com/track",
+            billTo=134034,
+            customerName="Calix Inc",
+            isActive=True,
+        ),
+        CarrierConfig(
+            id=2,
+            carrierName="Estes",
+            carrierCode="EST001",
+            trackingUrl="https://www.estes-express.com/myestes/tracking",
+            billTo=200001,
+            customerName="Acme Corp",
+            isActive=True,
+        ),
+    ]
+    cfg, carrier = carrier_registry.match_config(configs, "saia", client="134034")
+    assert cfg is not None and carrier is not None
+    assert cfg.id == 1 and carrier.code == "SAIA"
+
+    cfg_prefix, carrier_prefix = carrier_registry.match_config(
+        configs, "SAI001", client="calix", allow_client_prefix=True
+    )
+    assert cfg_prefix is not None and carrier_prefix is not None
+    assert cfg_prefix.id == 1
+
+    cfg_miss, carrier_miss = carrier_registry.match_config(configs, "SAIA", client="nonexistent")
+    assert cfg_miss is None and carrier_miss is None

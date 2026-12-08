@@ -262,3 +262,30 @@ def first_non_empty(*values: Any) -> Any:
         if value not in (None, "", []):
             return value
     return None
+
+
+def compose_city_state(city: Any, state: Any) -> str | None:
+    """Format non-empty city and state fields as ``'City, ST'``."""
+    parts = [str(part).strip() for part in (city, state) if part not in (None, "") and str(part).strip()]
+    return ", ".join(parts) if parts else None
+
+
+def compose_date_time(date_val: Any, time_val: Any) -> str | None:
+    """Join separate date and time fields and normalize via ``parse_loose_datetime``."""
+    parts = [str(part).strip() for part in (date_val, time_val) if part not in (None, "") and str(part).strip()]
+    if not parts:
+        return None
+    joined = " ".join(parts)
+    return parse_loose_datetime(joined) or joined
+
+
+def infer_status_from_events(events: list[Any], status_map: dict[str, str] | None = None) -> str:
+    """Infer the first non-UNKNOWN canonical status from an ordered list of TrackingEvent items."""
+    for event in events:
+        candidate = status_from_text(
+            getattr(event, "status", None) or getattr(event, "description", None),
+            status_map,
+        )
+        if candidate != "UNKNOWN":
+            return candidate
+    return "UNKNOWN"

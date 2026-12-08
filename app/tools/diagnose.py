@@ -20,7 +20,7 @@ from app.backend.client import make_backend
 from app.browser.factory import make_provider
 from app.browser.session_utils import session_key
 from app.carriers.registry import carrier_registry
-from app.core.diagnostics import (
+from app.observability import (
     check_block_page,
     log_environment_report,
     save_failure_artifacts,
@@ -81,30 +81,16 @@ async def run_diagnose(
 
     log_environment_report(settings, carrier_registry, logger)
 
-    target_code = carrier_code.strip().upper()
     config = None
     carrier = None
     try:
         configs = await backend.get_carrier_configs()
-        for item in configs:
-            candidate = carrier_registry.create(item, debug_dir=settings.debug_dir)
-            if candidate is None:
-                continue
-            identifiers = {
-                candidate.code.upper(),
-                item.carrier_code.upper(),
-                *(alias.upper() for alias in candidate.aliases),
-            }
-            if target_code not in identifiers:
-                continue
-            if client_name and client_name.strip().casefold() not in {
-                candidate.client_name.casefold(),
-                str(item.bill_to).casefold(),
-                (item.customer_name or "").casefold(),
-            }:
-                continue
-            config, carrier = item, candidate
-            break
+        config, carrier = carrier_registry.match_config(
+            configs,
+            carrier_code,
+            client=client_name,
+            debug_dir=settings.debug_dir,
+        )
     except Exception as exc:
         logger.error("could not load carrier configuration from backend: %s", type(exc).__name__)
         await backend.close()

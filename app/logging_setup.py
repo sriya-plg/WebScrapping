@@ -17,7 +17,7 @@ client_var: contextvars.ContextVar[str] = contextvars.ContextVar("client", defau
 
 _SECRETS: set[str] = set()
 _PATTERN = re.compile(
-    r"(?i)\b(password|passwd|token|authorization|cookie|set-cookie|csrf[-_a-z]*|api[_-]?key|cf_clearance)"
+    r"(?i)\b(password|passwd|token|authorization|cookie|set-cookie|csrf[-_a-z]*|api[_-]?key|secret[_-]?key|cf_clearance)"
     r"(\"?\s*[:=]\s*\"?)([^\s\",;&]+)")
 
 
@@ -137,7 +137,7 @@ def setup_logging(level: str = "INFO", log_format: str = "console", logs_dir: st
     root.setLevel(level)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     try:
-        from app.core.diagnostics import install_exception_hooks
+        from app.observability.crash_hooks import install_exception_hooks
         install_exception_hooks(root)
     except Exception:
         pass
@@ -171,7 +171,7 @@ def run_file_logger(run_id: str | None = None, logs_dir: str | Path = "logs", le
     orig_stdout = sys.stdout
     sys.stdout = StdoutTee(orig_stdout, handler)
     try:
-        from app.core.diagnostics import StderrTee, install_exception_hooks
+        from app.observability.crash_hooks import StderrTee, install_exception_hooks
         install_exception_hooks(root)
         orig_stderr = sys.stderr
         sys.stderr = StderrTee(orig_stderr, lambda msg: root.error("stderr | %s", msg))

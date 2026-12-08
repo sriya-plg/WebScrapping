@@ -67,6 +67,15 @@ class BrowserSession(ABC):
         """Retrieve current value of an input or textarea element."""
         return ""
 
+    async def set_input_value(self, selector: str, value: str, frame: str | None = None) -> None:
+        """Set textarea/input value, falling back to non-human fill by default."""
+        await self.fill(selector, value, human=False, frame=frame)
+
+    async def wait_ready(self, submit_selector: str | None, timeout_s: float = 10) -> None:
+        """Wait until submit control is visible/enabled; default waits for visibility."""
+        if submit_selector:
+            await self.wait_for_selector(submit_selector, timeout_s=timeout_s)
+
     @abstractmethod
     async def click(self, selector: str, frame: str | None = None, force: bool = False) -> None: ...
 

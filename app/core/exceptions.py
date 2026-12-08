@@ -1,10 +1,4 @@
-"""Shared application exception hierarchy."""
-from __future__ import annotations
+"""Compatibility re-export; canonical exceptions live in ``app.exceptions``."""
+from app.exceptions import ChallengeError, ScrapeConfigError
 
-
-class ChallengeError(RuntimeError):
-    """Bot-check, Cloudflare, or reCAPTCHA challenge detected."""
-
-
-class ScrapeConfigError(RuntimeError):
-    """Required carrier selectors or response settings are invalid or incomplete."""
+__all__ = ["ChallengeError", "ScrapeConfigError"]

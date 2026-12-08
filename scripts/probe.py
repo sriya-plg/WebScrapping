@@ -33,28 +33,13 @@ def shape(value, depth=0):
 
 
 def find_carrier_config(configs, client: str, carrier_code: str, debug_dir: str):
-    client_key = client.strip().casefold()
-    carrier_key = carrier_code.strip().casefold()
-    prefix_matches = []
-    for config in configs:
-        carrier = carrier_registry.create(config, debug_dir=debug_dir)
-        if carrier is None:
-            continue
-        carrier_names = {carrier.code.casefold(), config.carrier_code.strip().casefold()}
-        carrier_names.update(alias.casefold() for alias in carrier.aliases)
-        if carrier_key not in carrier_names:
-            continue
-        customer_key = (config.customer_name or "").strip().casefold()
-        client_names = {str(config.bill_to).casefold()}
-        if customer_key:
-            client_names.add(customer_key)
-        if client_key in client_names:
-            return config, carrier
-        if client_key and not client_key.isdigit() and customer_key.startswith(client_key):
-            prefix_matches.append((config, carrier))
-    if prefix_matches and len({str(cfg.bill_to) for cfg, _ in prefix_matches}) == 1:
-        return prefix_matches[0]
-    return None, None
+    return carrier_registry.match_config(
+        configs,
+        carrier_code,
+        client=client,
+        debug_dir=debug_dir,
+        allow_client_prefix=True,
+    )
 
 
 def build_override_config(client: str, carrier_code: str, tracking_url: str, debug_dir: str):

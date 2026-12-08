@@ -28,9 +28,10 @@ from app.carriers.shared.browser_actions import (
 )
 from app.carriers.shared.login import LoginConfig, ensure_logged_in
 from app.carriers.shared.parsing import clean_pro
-from app.core.diagnostics import check_block_page, save_failure_artifacts, traced_step
-from app.core.exceptions import ChallengeError
+from app.exceptions import ChallengeError
 from app.logging_setup import carrier_var, client_var, log, run_id_var
+from app.observability.artifacts import check_block_page, save_failure_artifacts
+from app.observability.tracing import traced_step
 from app.models import (
     CaptureOutcome,
     CarrierConfig,

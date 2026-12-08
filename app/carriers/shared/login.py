@@ -14,7 +14,7 @@ from typing import Any, Sequence
 from pydantic import BaseModel, ConfigDict, SecretStr
 
 from app.browser.base import BrowserSession
-from app.core.exceptions import ChallengeError
+from app.exceptions import ChallengeError
 from app.logging_setup import log
 
 logger = logging.getLogger(__name__)

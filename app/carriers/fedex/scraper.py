@@ -18,8 +18,8 @@ from app.carriers.shared.browser_actions import (
     wait_before_submit,
 )
 from app.carriers.shared.parsing import clean_pro
-from app.core.diagnostics import traced_step
-from app.core.exceptions import ChallengeError
+from app.exceptions import ChallengeError
+from app.observability.tracing import traced_step
 from app.logging_setup import log
 from app.models import CaptureOutcome, ScrapeBatchResult, TrackingJob, TrackingResult
 from app.tms.payload import ActivityContext, CarrierActivityPayload

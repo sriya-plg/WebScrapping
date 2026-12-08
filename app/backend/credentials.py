@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import binascii
 import os
+from collections.abc import Callable
 from typing import Protocol
 
 from Crypto.Cipher import DES
@@ -126,16 +127,34 @@ class DesCredentialResolver:
             raise
 
 
+ResolverFactory = Callable[[str | bytes | None, str], CredentialResolver]
+
+CREDENTIAL_RESOLVERS: dict[str, ResolverFactory] = {
+    "identity": lambda _key, _key_env: IdentityCredentialResolver(),
+    "des": lambda key, key_env: DesCredentialResolver(key=key, key_env=key_env),
+}
+
+
+def register_credential_resolver(name: str, factory: ResolverFactory) -> None:
+    """Register a named credential resolver factory (e.g. future ``aes_gcm`` or ``kms``)."""
+    normalized = name.strip().lower()
+    if not normalized:
+        raise ValueError("credential resolver name must be non-empty")
+    CREDENTIAL_RESOLVERS[normalized] = factory
+
+
 def make_credential_resolver(
     name: str | None = None,
     *,
     key: str | bytes | None = None,
     key_env: str = "SECRET_KEY",
 ) -> CredentialResolver:
-    """Create the configured credential resolver (``des`` or ``identity``)."""
+    """Create the configured credential resolver (defaulting to ``des`` if key is set, else ``identity``)."""
     resolved = (name or "").strip().lower()
-    if resolved == "identity":
-        return IdentityCredentialResolver()
-    if resolved == "des" or key is not None or os.environ.get(key_env):
-        return DesCredentialResolver(key=key, key_env=key_env)
-    return IdentityCredentialResolver()
+    if not resolved:
+        resolved = "des" if (key is not None or os.environ.get(key_env)) else "identity"
+    factory = CREDENTIAL_RESOLVERS.get(resolved)
+    if factory is None:
+        supported = ", ".join(sorted(CREDENTIAL_RESOLVERS))
+        raise ValueError(f"unsupported credential resolver {resolved!r}; choose one of: {supported}")
+    return factory(key, key_env)

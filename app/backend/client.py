@@ -16,7 +16,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from app.backend.credentials import make_credential_resolver
+from app.backend.credentials import CredentialDecryptionError, make_credential_resolver
 from app.logging_setup import log, register_secret
 from app.models import CarrierConfig, ShipmentRef
 from app.settings import BackendSettings
@@ -38,6 +38,10 @@ class BackendUnavailable(BackendError):
 
 class BackendSchemaError(BackendError):
     pass
+
+
+class BackendCredentialError(BackendSchemaError):
+    """Sanitized carrier credential decryption failure."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +99,8 @@ class HttpBackend:
             timeout=settings.timeout_seconds,
             headers=activity_headers,
         )
+        if os.environ.get(settings.credentials_key_env):
+            register_secret(os.environ.get(settings.credentials_key_env))
         self.credentials = make_credential_resolver(
             settings.credential_resolver,
             key_env=settings.credentials_key_env,
@@ -162,10 +168,13 @@ class HttpBackend:
                     config.password = type(config.password)(plaintext)
                     register_secret(plaintext)
                 configs.append(config)
+            except CredentialDecryptionError as exc:
+                # CredentialDecryptionError messages are guaranteed secret-free.
+                raise BackendCredentialError(str(exc)) from None
             except Exception:
                 # Never echo the original row or validation error: it may contain credentials.
                 raise BackendSchemaError(
-                    "invalid carrier configuration item or credential decryption failed"
+                    "invalid carrier configuration item"
                 ) from None
         return configs
 

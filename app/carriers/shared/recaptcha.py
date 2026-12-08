@@ -6,7 +6,8 @@ import logging
 import os
 
 from app.browser.base import BrowserSession
-from app.core.exceptions import ChallengeError
+from app.browser.session_utils import resolve_headless
+from app.exceptions import ChallengeError
 
 logger = logging.getLogger(__name__)
 
@@ -86,16 +87,7 @@ async def handle_recaptcha(
                 )
             )
             if challenge:
-                headless_override = os.environ.get("BROWSER_HEADLESS") or os.environ.get("HEADLESS")
-                if headless_override is not None:
-                    actual_headless = headless_override.lower() in ("1", "true", "yes")
-                elif os.name == "posix" and not (
-                    os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
-                ):
-                    actual_headless = True
-                else:
-                    actual_headless = headless_default
-
+                actual_headless = resolve_headless(headless_default)
                 is_headed = not actual_headless
                 assist_mode = is_headed or os.environ.get("SCRAPER_ASSIST", "").lower() in (
                     "1",

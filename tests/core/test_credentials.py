@@ -10,7 +10,7 @@ import pytest
 from Crypto.Cipher import DES
 from Crypto.Util.Padding import pad
 
-from app.backend.client import BackendSchemaError, HttpBackend
+from app.backend.client import BackendCredentialError, BackendSchemaError, HttpBackend
 from app.backend.credentials import (
     DesCredentialResolver,
     IdentityCredentialResolver,
@@ -191,3 +191,43 @@ def test_load_settings_reads_dotenv_without_overriding_env(tmp_path, monkeypatch
     assert settings.backend.base_url == "https://explicit.example"
     assert settings.backend.credential_resolver == "des"
     assert settings.backend.credentials_key_env == "SECRET_KEY"
+
+
+def test_unknown_credential_resolver_raises_value_error():
+    with pytest.raises(ValueError, match="unsupported credential resolver"):
+        make_credential_resolver("rot13")
+
+
+def test_secret_key_redacted_in_logs(monkeypatch):
+    from app.logging_setup import redact
+
+    monkeypatch.setenv("SECRET_KEY", "MySuperSecretKey99")
+    load_settings()
+    assert "MySuperSecretKey99" not in redact("leaked MySuperSecretKey99 value")
+    assert "OtherVal123" not in redact("SECRET_KEY=OtherVal123")
+
+
+def test_http_backend_distinguishes_credential_error(monkeypatch):
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+    row = {
+        "id": 10,
+        "carrierName": "Saia",
+        "carrierCode": "SAI001",
+        "billTo": 134034,
+        "password": _dotnet_encrypt_des("RealPassword", "actualkey"),
+        "isActive": True,
+    }
+    client = HttpBackend(BackendSettings(base_url="https://backend.test", credential_resolver="des"))
+    client.http = httpx.AsyncClient(
+        base_url="https://backend.test",
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json=[row])),
+    )
+
+    async def run():
+        async with client:
+            with pytest.raises(BackendCredentialError) as exc_info:
+                await client.get_carrier_configs()
+            assert "SECRET_KEY" in str(exc_info.value)
+            assert "RealPassword" not in str(exc_info.value)
+
+    asyncio.run(run())

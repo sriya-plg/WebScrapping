@@ -94,6 +94,10 @@ def load_settings() -> AppSettings:
     """Load operational settings from environment variables."""
     _load_dotenv()
     key_env = os.environ.get("CREDENTIALS_KEY_ENV", "SECRET_KEY")
+    if os.environ.get(key_env):
+        from app.logging_setup import register_secret
+
+        register_secret(os.environ.get(key_env))
     resolver = os.environ.get("CREDENTIAL_RESOLVER", "").strip()
     if not resolver:
         resolver = "des" if os.environ.get(key_env) else "identity"
