@@ -1,0 +1,132 @@
+{
+  "Order": {
+    "@OrderID": "540537",
+    "@SiteID": "1",
+    "@SiteCode": "Hubbard",
+    "@OrderNumber": "540537",
+    "@OrderStatus": "I",
+    "@CustomerID": "8",
+    "@CreateDate": "11/11/2026 12:40:00 PM",
+    "@CreateDateDate": "11/11/2026",
+    "@OrderDate": "11/13/2026",
+    "@ServiceDesc": "BTRegular",
+    "@AbbrService": "BTRegular",
+    "@Service": "BTRegular",
+    "@VehicleType": "Bobtail",
+    "@Pieces": "1",
+    "@Weight": "660",
+    "@PodRequired": "True",
+    "@Auth": "12000763",
+    "@PodName": "Alyssa Verrell",
+    "@PodDateTime": "11/13/2026 11:09:23 AM",
+    "@DispatchDateTime": "11/13/2026 07:10:38 AM",
+    "@PickedUpDateTime": "11/13/2026 08:09:04 AM",
+    "@DeliveredDateTime": "11/13/2026 11:09:23 AM",
+    "@DueDateTime": "11/13/2026 04:00:00 PM",
+    "@DeliveryBy": "11/13/2026 4:00:00 PM",
+    "@OrderStatusFilter": "Delivered",
+    "@IsPickedUp": "1",
+    "@OrderFileCount": "1",
+    "Stops": {
+      "Stop": [
+        {
+          "@OrderStopID": "1080904",
+          "@Sequence": "1",
+          "@StopType": "P",
+          "@ScheduledDateTime": "11/13/2026 8:00:00 AM",
+          "@Pieces": "1",
+          "@Weight": "660",
+          "@Name": "Hubbard Express DFW",
+          "@Address": "1225 Mustang Dr",
+          "@City": "Grapevine",
+          "@State": "TX",
+          "@Zip": "76051",
+          "@Country": "USA",
+          "@Latitude": "32.918307",
+          "@Longitude": "-97.074906",
+          "@ScheduledDateTimeTZ": "CT"
+        },
+        {
+          "@OrderStopID": "1080905",
+          "@Sequence": "2",
+          "@StopType": "D",
+          "@ScheduledDateTime": "11/13/2026 4:00:00 PM",
+          "@Pieces": "0",
+          "@Weight": "0",
+          "@Name": "Verizon",
+          "@Address": "700 Hidden Ridge",
+          "@City": "Irving",
+          "@State": "TX",
+          "@Zip": "75038",
+          "@Country": "USA",
+          "@Latitude": "32.8765328",
+          "@Longitude": "-96.9537199",
+          "@ScheduledDateTimeTZ": "CT"
+        }
+      ]
+    },
+    "Jobs": {
+      "Job": {
+        "@JobID": "540563",
+        "@Sequence": "1",
+        "@JobNumber": "540537",
+        "@JobStatus": "C",
+        "@Service": "BTRegular",
+        "@Pieces": "1",
+        "@Weight": "660",
+        "JobStops": {
+          "JobStop": [
+            {
+              "@JobStopID": "1081127",
+              "@Sequence": "1",
+              "@JobStopStatus": "C",
+              "@StopType": "P",
+              "@ScheduledDateTime": "11/13/2026 08:00:00 AM",
+              "@ArriveDateTime": "11/13/2026 07:15:33 AM",
+              "@DepartDateTime": "11/13/2026 08:09:04 AM",
+              "@Pieces": "1",
+              "@Weight": "660",
+              "@PodDateTime": "11/13/2026 08:09:04 AM",
+              "@Name": "Hubbard Express DFW",
+              "@Address": "1225 Mustang Dr",
+              "@City": "Grapevine",
+              "@State": "TX",
+              "@Zip": "76051",
+              "@Country": "USA",
+              "@Latitude": "32.918307",
+              "@Longitude": "-97.074906"
+            },
+            {
+              "@JobStopID": "1081128",
+              "@Sequence": "2",
+              "@JobStopStatus": "C",
+              "@StopType": "D",
+              "@ScheduledDateTime": "11/13/2026 04:00:00 PM",
+              "@ArriveDateTime": "11/13/2026 10:45:52 AM",
+              "@DepartDateTime": "11/13/2026 11:09:23 AM",
+              "@PodName": "Alyssa Verrell",
+              "@PodDateTime": "11/13/2026 11:09:23 AM",
+              "@Name": "Verizon",
+              "@Address": "700 Hidden Ridge",
+              "@City": "Irving",
+              "@State": "TX",
+              "@Zip": "75038",
+              "@Country": "USA",
+              "@Latitude": "32.8765328",
+              "@Longitude": "-96.9537199"
+            }
+          ]
+        }
+      }
+    },
+    "OrderFiles": {
+      "OrderFile": {
+        "@OrderFileID": "298018",
+        "@Description": "POD",
+        "@FileName": "12000763.pdf",
+        "@ContentType": "application/pdf",
+        "@OrderID": "540537"
+      }
+    }
+  }
+}
