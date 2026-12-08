@@ -75,7 +75,7 @@ FEDEX_CONFIG = FedExConfig(
     code="FEDEX",
     name="FedEx",
     aliases=(),
-    browser=BrowserConfig(engine="patchright", headless=False, channel="chrome"),
+    browser=BrowserConfig(engine="playwright_stealth", headless=False, channel="chrome"),
     limits=CarrierLimits(
         retries=2,
         max_concurrency=1,

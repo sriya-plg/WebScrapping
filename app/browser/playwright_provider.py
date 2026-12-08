@@ -129,6 +129,68 @@ _DISCOVER_JS = r"""() => {
   return {input: css(best), submit: sb ? css(sb) : null};
 }"""
 
+_DISCOVER_LOGIN_JS = r"""() => {
+  const vis = el => {
+    const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    return r.width > 16 && r.height > 10 && s.visibility !== 'hidden' && s.display !== 'none';
+  };
+  const css = el => {
+    if (el.id) return '#' + CSS.escape(el.id);
+    for (const a of ['name', 'data-testid', 'data-test', 'autocomplete', 'aria-label', 'placeholder']) {
+      const v = el.getAttribute(a);
+      if (v) {
+        const sel = el.tagName.toLowerCase() + '[' + a + '="' + v.replace(/"/g, '\\"') + '"]';
+        if (document.querySelectorAll(sel).length === 1) return sel;
+      }
+    }
+    const path = []; let n = el;
+    while (n && n.nodeType === 1 && path.length < 6) {
+      let i = 1, s = n;
+      while ((s = s.previousElementSibling)) if (s.tagName === n.tagName) i++;
+      path.unshift(n.tagName.toLowerCase() + ':nth-of-type(' + i + ')');
+      n = n.parentElement;
+    }
+    return path.join('>');
+  };
+  const passInputs = [...document.querySelectorAll('input[type="password"]')].filter(el => vis(el) && !el.disabled);
+  const passEl = passInputs[0] || null;
+  const userCandidates = [...document.querySelectorAll('input')].filter(el => {
+    const t = (el.type || 'text').toLowerCase();
+    return ['text', 'email', 'tel'].includes(t) && vis(el) && !el.disabled;
+  });
+  const userKw = /(user|email|e-mail|login|account|id)/i;
+  let userEl = null;
+  if (passEl) {
+    const scope = passEl.closest('form') || document;
+    const scopedUsers = userCandidates.filter(el => scope.contains(el));
+    const pool = scopedUsers.length ? scopedUsers : userCandidates;
+    userEl = pool.find(el => (el.type || '').toLowerCase() === 'email')
+      || pool.find(el => userKw.test([el.name, el.id, el.placeholder, el.autocomplete, el.getAttribute('aria-label')].join(' ')))
+      || pool[0]
+      || null;
+  } else {
+    userEl = userCandidates.find(el => (el.type || '').toLowerCase() === 'email'
+      || userKw.test([el.name, el.id, el.placeholder, el.autocomplete, el.getAttribute('aria-label')].join(' ')))
+      || null;
+  }
+  const scope = (passEl && passEl.closest('form')) || (userEl && userEl.closest('form')) || document;
+  const btns = [...scope.querySelectorAll('button,input[type=submit],[role=button]')].filter(vis);
+  const submitEl = btns.find(b => /log\s*in|sign\s*in|submit|continue|next/i.test(b.innerText || b.value || b.getAttribute('aria-label') || ''))
+    || ((passEl || userEl) ? (btns.find(b => (b.type || '').toLowerCase() === 'submit') || btns[0] || null) : null);
+  let openEl = null;
+  if (!passEl && !userEl) {
+    const triggers = [...document.querySelectorAll('a,button,[role=button]')].filter(vis);
+    openEl = triggers.find(t => /^\s*(log\s*in|sign\s*in)\s*$/i.test(t.innerText || t.getAttribute('aria-label') || '')) || null;
+  }
+  if (!passEl && !userEl && !openEl) return null;
+  return {
+    username: userEl ? css(userEl) : null,
+    password: passEl ? css(passEl) : null,
+    submit: submitEl ? css(submitEl) : null,
+    open: openEl ? css(openEl) : null,
+  };
+}"""
+
 
 class _PWSession(BrowserSession):
     def __init__(self, context, page, state_path: Path | None, nav_timeout_s: float, cdp_url: str | None = None):
@@ -273,6 +335,12 @@ class _PWSession(BrowserSession):
     async def discover_search_box(self):
         try:
             return await self.page.evaluate(_DISCOVER_JS)
+        except Exception:
+            return None
+
+    async def discover_login_form(self):
+        try:
+            return await self.page.evaluate(_DISCOVER_LOGIN_JS)
         except Exception:
             return None
 

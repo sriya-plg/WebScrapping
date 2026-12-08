@@ -12,7 +12,11 @@ from app.carriers.shared.parsing import (
     status_from_text,
 )
 from app.models import TrackingEvent, TrackingJob, TrackingResult
-from app.tms.payload import ActivityContext, CarrierActivityPayload, build_activity_payload
+from app.tms.payload import (
+    ActivityContext,
+    CarrierActivityPayload,
+    build_activity_payload,
+)
 
 _US_CA_LOCATION_RX = re.compile(r"^(.+?),\s*([A-Z]{2})\b")
 _OFFSET_SUFFIX_RX = re.compile(r"(?:[+-]\d{2}:?\d{2}|Z)$", re.I)

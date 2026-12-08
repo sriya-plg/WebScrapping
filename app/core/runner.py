@@ -197,6 +197,8 @@ class Runner:
             async with semaphore, lock:
                 active_groups += 1
                 for job in jobs:
+                    if job.carrier.user_name:
+                        register_secret(job.carrier.user_name)
                     if job.carrier.password:
                         register_secret(job.carrier.password.get_secret_value())
                 client_var.set(carrier.client_name)

@@ -1,6 +1,7 @@
 """Self-contained FedEx carrier scraper and TMS mapper."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from typing import Any
@@ -191,7 +192,7 @@ class FedExCarrier(BaseCarrier):
 
         if await _dismiss_overlays(session) and cfg.landing_settle_s > 0:
             # Accepting cookies can trigger an async homepage A/B hero swap; let DOM settle.
-            await session.wait_for_timeout(1.5)
+            await asyncio.sleep(1.5)
 
         async with traced_step(
             8,

@@ -16,6 +16,7 @@ from typing import Any, Protocol
 
 import httpx
 
+from app.backend.credentials import make_credential_resolver
 from app.logging_setup import log, register_secret
 from app.models import CarrierConfig, ShipmentRef
 from app.settings import BackendSettings
@@ -94,6 +95,10 @@ class HttpBackend:
             timeout=settings.timeout_seconds,
             headers=activity_headers,
         )
+        self.credentials = make_credential_resolver(
+            settings.credential_resolver,
+            key_env=settings.credentials_key_env,
+        )
 
     async def __aenter__(self) -> "HttpBackend":
         return self
@@ -145,12 +150,23 @@ class HttpBackend:
         for row in self._rows(data, "carrier configuration"):
             try:
                 config = CarrierConfig.model_validate(row)
+                if config.user_name:
+                    register_secret(config.user_name)
+                    decrypted_user = self.credentials.decrypt_username(config.user_name)
+                    config.user_name = decrypted_user
+                    register_secret(decrypted_user)
                 if config.password:
-                    register_secret(config.password.get_secret_value())
+                    encrypted = config.password.get_secret_value()
+                    register_secret(encrypted)
+                    plaintext = self.credentials.decrypt(encrypted)
+                    config.password = type(config.password)(plaintext)
+                    register_secret(plaintext)
                 configs.append(config)
             except Exception:
                 # Never echo the original row or validation error: it may contain credentials.
-                raise BackendSchemaError("invalid carrier configuration item") from None
+                raise BackendSchemaError(
+                    "invalid carrier configuration item or credential decryption failed"
+                ) from None
         return configs
 
     async def get_shipments(self, bill_to: int, carrier_code: str) -> list[ShipmentRef]:

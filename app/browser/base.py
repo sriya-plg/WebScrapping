@@ -89,6 +89,10 @@ class BrowserSession(ABC):
     async def discover_search_box(self) -> dict | None:
         """Best-guess {"input": css, "submit": css|None} for the page's main search/tracking box."""
 
+    async def discover_login_form(self) -> dict | None:
+        """Best-guess {"username": css|None, "password": css|None, "submit": css|None, "open": css|None}."""
+        return None
+
     @abstractmethod
     async def capture_all(
         self,

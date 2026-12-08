@@ -26,6 +26,7 @@ from app.carriers.shared.browser_actions import (
     safe_url,
     save_diagnostic,
 )
+from app.carriers.shared.login import LoginConfig, ensure_logged_in
 from app.carriers.shared.parsing import clean_pro
 from app.core.diagnostics import check_block_page, save_failure_artifacts, traced_step
 from app.core.exceptions import ChallengeError
@@ -81,6 +82,7 @@ class CarrierDefinition(BaseModel):
     idle_window_s: float = 2.0
     challenge_wait_s: float = 60.0
     consent_selectors: tuple[str, ...] = ()
+    login: LoginConfig | None = None
     return_to_tracking_after_submit: bool = True
     retry_missing_individually: bool = True
 
@@ -241,6 +243,20 @@ class BaseCarrier(ABC):
                 raise ChallengeError(f"carrier challenge detected: {block_reason or 'block marker match'}")
 
         await dismiss_consent(session, self.definition.consent_selectors or None)
+        if self.runtime_config is not None:
+            logged_in = await ensure_logged_in(
+                session,
+                carrier_code=self.code,
+                user_name=self.runtime_config.user_name,
+                password=self.runtime_config.password,
+                tracking_url=tracking_url,
+                login_config=self.definition.login,
+                block_markers=list(self.definition.block_markers) or None,
+                input_selector=getattr(self.definition, "input_selector", None),
+                response_timeout_s=self.definition.response_timeout_s,
+            )
+            if logged_in:
+                await dismiss_consent(session, self.definition.consent_selectors or None)
         if self.definition.landing_settle_s > 0:
             await asyncio.sleep(self.definition.landing_settle_s)
 

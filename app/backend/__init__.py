@@ -8,6 +8,16 @@ from app.backend.client import (
     HttpBackend,
     make_backend,
 )
+from app.backend.credentials import (
+    CredentialDecryptionError,
+    CredentialResolver,
+    DesCredentialResolver,
+    IdentityCredentialResolver,
+    InvalidCiphertextError,
+    InvalidKeyError,
+    MissingKeyError,
+    make_credential_resolver,
+)
 
 __all__ = [
     "ActivityPostResult",
@@ -16,6 +26,14 @@ __all__ = [
     "BackendError",
     "BackendSchemaError",
     "BackendUnavailable",
+    "CredentialDecryptionError",
+    "CredentialResolver",
+    "DesCredentialResolver",
     "HttpBackend",
+    "IdentityCredentialResolver",
+    "InvalidCiphertextError",
+    "InvalidKeyError",
+    "MissingKeyError",
     "make_backend",
+    "make_credential_resolver",
 ]

@@ -6,6 +6,7 @@ Tracking URLs, active flags, billTo, and processing cadence come from the backen
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -27,6 +28,8 @@ class BackendSettings(_Strict):
     retry_attempts: int = 3
     auth_header: str = "Authorization"
     auth_scheme: str = "Bearer"
+    credential_resolver: str = "identity"
+    credentials_key_env: str = "SECRET_KEY"
 
 
 class ScheduleSettings(_Strict):
@@ -63,8 +66,37 @@ def _env_bool(name: str, default: bool = False) -> bool:
     return raw.strip().lower() in {"1", "true", "yes"}
 
 
+def _load_dotenv(path: str | Path = ".env") -> None:
+    """Populate unset environment variables from a local .env file without overriding explicit env vars."""
+    env_path = Path(path)
+    if not env_path.is_file():
+        return
+    try:
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if key:
+            os.environ.setdefault(key, value)
+
+
 def load_settings() -> AppSettings:
     """Load operational settings from environment variables."""
+    _load_dotenv()
+    key_env = os.environ.get("CREDENTIALS_KEY_ENV", "SECRET_KEY")
+    resolver = os.environ.get("CREDENTIAL_RESOLVER", "").strip()
+    if not resolver:
+        resolver = "des" if os.environ.get(key_env) else "identity"
     backend = BackendSettings(
         base_url=os.environ.get("TRACKER_BASE_URL", "https://plgtst.pegasuslogistics.com"),
         token_env=os.environ.get("TRACKER_TOKEN_ENV", "TRACKER_API_TOKEN"),
@@ -81,6 +113,8 @@ def load_settings() -> AppSettings:
         retry_attempts=int(os.environ.get("BACKEND_RETRY_ATTEMPTS", "3")),
         auth_header=os.environ.get("BACKEND_AUTH_HEADER", "Authorization"),
         auth_scheme=os.environ.get("BACKEND_AUTH_SCHEME", "Bearer"),
+        credential_resolver=resolver,
+        credentials_key_env=key_env,
     )
     max_concurrent = max(1, int(os.environ.get("MAX_CONCURRENT_CARRIERS", "1")))
     return AppSettings(

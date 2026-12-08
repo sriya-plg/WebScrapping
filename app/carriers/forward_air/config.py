@@ -25,7 +25,7 @@ FORWARD_AIR_CONFIG = ForwardAirConfig(
     code="FORWARDAIR",
     name="Forward Air",
     aliases=("FWDA", "FORW-LTL"),
-    browser=BrowserConfig(engine="patchright", headless=False, channel="chrome"),
+    browser=BrowserConfig(engine="playwright_stealth", headless=False, channel="chrome"),
     limits=CarrierLimits(retries=2, max_concurrency=1, min_delay_s=4.0, max_delay_s=11.0),
     batch_size=10,
     landing_settle_s=2.0,
