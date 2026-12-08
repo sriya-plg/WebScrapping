@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from app.carriers.fifth_dimension.config import FIFTH_DIMENSION_CONFIG
+from app.carriers.shared.bill_to import resolve_job_bill_to
 from app.carriers.shared.parsing import (
     compose_city_state,
     first_non_empty,
@@ -13,7 +14,11 @@ from app.carriers.shared.parsing import (
     status_from_text,
 )
 from app.models import TrackingEvent, TrackingJob, TrackingResult
-from app.tms.payload import ActivityContext, CarrierActivityPayload, build_activity_payload
+from app.tms.payload import (
+    ActivityContext,
+    CarrierActivityPayload,
+    build_activity_payload,
+)
 
 _ADDR_CITY_STATE_RE = re.compile(
     r",\s*([^,]+?)\s*,\s*([A-Za-z]{2})(?:\s*,|\s+\d{5})",
@@ -420,7 +425,7 @@ def parse_fifth_dimension_response(raw: Any, job: TrackingJob) -> TrackingResult
         reference=reference,
         ref_type="PRO",
         carrier_code=FIFTH_DIMENSION_CONFIG.code,
-        bill_to=str(job.carrier.bill_to),
+        bill_to=str(resolve_job_bill_to(job)),
         status=status,
         raw_status=str(raw_status) if raw_status not in (None, "") else None,
         delivered=status == "DELIVERED",

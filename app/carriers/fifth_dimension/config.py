@@ -38,7 +38,7 @@ class FifthDimensionConfig(CarrierDefinition):
 FIFTH_DIMENSION_CONFIG = FifthDimensionConfig(
     code="5THD",
     name="5th Dimension Logistix",
-    aliases=("FIFTHDIMENSION", "5THDIMENSION", "5DMLX", "FIFTH_DIMENSION"),
+    aliases=("5THD", "GTIF"),
     browser=BrowserConfig(engine="playwright_stealth", headless=True),
     limits=CarrierLimits(
         retries=3,

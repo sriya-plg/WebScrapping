@@ -147,7 +147,7 @@ def _ctx() -> ActivityContext:
 
 
 def test_registry_resolves_5thd_and_aliases():
-    for key in ("5THD", "5dmlx", "FIFTHDIMENSION", "5THDIMENSION"):
+    for key in ("5THD", "5dmlx", "FIFTHDIMENSION", "5THDIMENSION", "GTIF"):
         assert carrier_registry.resolve_class(key) is FifthDimensionCarrier
 
 
@@ -299,3 +299,100 @@ def test_parse_and_build_tms_activity_for_order_232603():
     assert wire["events"][0]["code"] == "DELIVERED"
     assert wire["events"][0]["city"] == "Elizabeth"
     assert wire["events"][0]["state"] == "NJ"
+
+
+def test_fifth_dimension_and_gtif_fetch_separate_shipments_and_preserve_tms_code(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from app.backend.client import ActivityPostResult
+    from app.core.runner import Runner
+    from app.settings import AppSettings
+
+    configs = [
+        CarrierConfig(
+            id=55,
+            carrierName="5th Dimension Logistix",
+            carrierCode="5DMLX",
+            trackingUrl="https://portal.e-courier.com/?tenant=5dmlx",
+            userName="u1",
+            password="p1",
+            billTo=134034,
+            customerName="Pegasus",
+            isActive=True,
+        ),
+        CarrierConfig(
+            id=56,
+            carrierName="GTIF",
+            carrierCode="GTIF",
+            trackingUrl="https://portal.e-courier.com/?tenant=5dmlx",
+            userName="u1",
+            password="p1",
+            billTo=134034,
+            customerName="Pegasus",
+            isActive=True,
+        ),
+    ]
+
+    class MultiBackend:
+        def __init__(self):
+            self.shipment_queries: list[tuple[int, str]] = []
+            self.posted: list[dict] = []
+
+        async def get_carrier_configs(self):
+            return configs
+
+        async def get_shipments(self, bill_to, carrier_code):
+            self.shipment_queries.append((bill_to, carrier_code))
+            return [
+                ShipmentRef(
+                    housebill=f"HB-{carrier_code}",
+                    proNumber="23703533" if carrier_code == "5DMLX" else "23709999",
+                    vendorId=carrier_code,
+                )
+            ]
+
+        async def add_carrier_activity(self, payload):
+            self.posted.append(payload)
+            return ActivityPostResult(ok=True, status_code=200, body={"isSuccess": True})
+
+    def fake_handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path.rsplit("/", 1)[-1]
+        body = json.loads(request.content.decode("utf-8"))
+        if path == "Login":
+            return httpx.Response(200, json={"status": "0", "UserGUID": "{GUID}", "DefaultCustomerID": "100"})
+        if path == "GetCustomers":
+            return httpx.Response(200, json=[{"CustomerID": "100"}])
+        if path == "SearchOrders":
+            return httpx.Response(200, json={"Total": "1", "Orders": [{**SEARCH_ORDER_232603, "OrderAuth": body["Keyword"]}]})
+        if path == "GetJsonOrder":
+            return httpx.Response(200, json=DETAIL_ORDER_232603)
+        raise AssertionError(path)
+
+    monkeypatch.setattr(
+        FifthDimensionCarrier,
+        "_make_client",
+        lambda self, base_url: httpx.AsyncClient(base_url=base_url, transport=httpx.MockTransport(fake_handler)),
+    )
+
+    backend = MultiBackend()
+    settings = AppSettings(
+        logs_dir=str(tmp_path / "logs"),
+        debug_dir=str(tmp_path / "debug"),
+        browser_state_dir=str(tmp_path / "browser"),
+    )
+    runner = Runner(SimpleNamespace(settings=settings, backend=backend, queue=None, provider_factory=lambda *_: _NoBrowserProvider()), carrier_registry)
+
+    result = asyncio.run(runner.run_once(force=True))
+    # GetCarrierShipmentDetails was called separately for EACH carrier code.
+    assert backend.shipment_queries == [(134034, "5DMLX"), (134034, "GTIF")]
+    assert {(p["carrierCode"], p["proNumber"]) for p in backend.posted} == {
+        ("5DMLX", "23703533"),
+        ("GTIF", "23709999"),
+    }
+    assert "Pegasus/5DMLX" in result and "Pegasus/GTIF" in result
+
+    # Filtering by --carrier GTIF runs only GTIF without touching 5DMLX.
+    backend.shipment_queries.clear()
+    backend.posted.clear()
+    asyncio.run(runner.run_once(only={"GTIF"}, force=True))
+    assert backend.shipment_queries == [(134034, "GTIF")]
+    assert [p["carrierCode"] for p in backend.posted] == ["GTIF"]

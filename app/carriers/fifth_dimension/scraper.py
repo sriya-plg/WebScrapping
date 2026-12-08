@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 import re
+import time
 from datetime import date, timedelta
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlparse
@@ -12,17 +12,18 @@ import httpx
 
 from app.browser.base import BrowserProvider, BrowserSession
 from app.carriers.base import BaseCarrier
-from app.carriers.fifth_dimension.config import FIFTH_DIMENSION_CONFIG, FifthDimensionConfig
+from app.carriers.fifth_dimension.config import (
+    FIFTH_DIMENSION_CONFIG,
+    FifthDimensionConfig,
+)
 from app.carriers.fifth_dimension.mapper import (
     build_fifth_dimension_activity,
     parse_fifth_dimension_response,
 )
 from app.carriers.shared.parsing import clean_pro
-from app.logging_setup import carrier_var, client_var, log, register_secret
+from app.logging_setup import carrier_var, client_var, log_api, log_pro_entry, register_secret
 from app.models import CaptureOutcome, ScrapeBatchResult, TrackingJob, TrackingResult
 from app.tms.payload import ActivityContext, CarrierActivityPayload
-
-logger = logging.getLogger(__name__)
 
 _TENANT_SUBDOMAIN_RE = re.compile(r"^([a-z0-9-]+)\.e-courier\.com$", re.IGNORECASE)
 _BINARY_FIELDS = frozenset({"@PodSign", "PodSign", "@Image", "Image", "@Document", "Document"})
@@ -146,28 +147,113 @@ class FifthDimensionCarrier(BaseCarrier):
         endpoint: str,
         payload: dict[str, Any],
         headers: dict[str, str] | None = None,
+        *,
+        log_ref: str = "-",
     ) -> Any:
         attempts = max(1, self.definition.retry_attempts)
         last_exc: Exception | None = None
+        full_endpoint = f"{str(client.base_url).rstrip('/')}{endpoint}"
         for attempt in range(attempts):
+            attempt_no = attempt + 1
+            started = time.monotonic()
             try:
                 response = await client.post(endpoint, json=payload, headers=headers)
-            except (httpx.TimeoutException, httpx.NetworkError) as exc:
+            except httpx.TimeoutException as exc:
                 last_exc = exc
+                log_api(
+                    method="POST",
+                    endpoint=full_endpoint,
+                    carrier=self.code,
+                    ref=log_ref,
+                    http_status=None,
+                    duration_ms=(time.monotonic() - started) * 1000,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="timeout",
+                    reason=f"{type(exc).__name__}: {exc}",
+                )
+                if attempt + 1 >= attempts:
+                    raise RuntimeError(f"e-Courier {endpoint} request failed: {type(exc).__name__}") from exc
+                await asyncio.sleep(min(2**attempt, 8))
+                continue
+            except httpx.NetworkError as exc:
+                last_exc = exc
+                log_api(
+                    method="POST",
+                    endpoint=full_endpoint,
+                    carrier=self.code,
+                    ref=log_ref,
+                    http_status=None,
+                    duration_ms=(time.monotonic() - started) * 1000,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="network_error",
+                    reason=f"{type(exc).__name__}: {exc}",
+                )
                 if attempt + 1 >= attempts:
                     raise RuntimeError(f"e-Courier {endpoint} request failed: {type(exc).__name__}") from exc
                 await asyncio.sleep(min(2**attempt, 8))
                 continue
 
+            duration_ms = (time.monotonic() - started) * 1000
             if response.status_code >= 500 and attempt + 1 < attempts:
+                log_api(
+                    method="POST",
+                    endpoint=full_endpoint,
+                    carrier=self.code,
+                    ref=log_ref,
+                    http_status=response.status_code,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="api_error",
+                    reason=f"HTTP {response.status_code}",
+                )
                 await asyncio.sleep(min(2**attempt, 8))
                 continue
             if response.is_error:
+                log_api(
+                    method="POST",
+                    endpoint=full_endpoint,
+                    carrier=self.code,
+                    ref=log_ref,
+                    http_status=response.status_code,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="api_error",
+                    reason=f"HTTP {response.status_code}",
+                )
                 raise RuntimeError(f"e-Courier {endpoint} returned HTTP {response.status_code}")
             try:
-                return response.json()
+                body = response.json()
             except ValueError as exc:
+                log_api(
+                    method="POST",
+                    endpoint=full_endpoint,
+                    carrier=self.code,
+                    ref=log_ref,
+                    http_status=response.status_code,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="api_error",
+                    reason="non-JSON response",
+                )
                 raise RuntimeError(f"e-Courier {endpoint} returned non-JSON response") from exc
+
+            log_api(
+                method="POST",
+                endpoint=full_endpoint,
+                carrier=self.code,
+                ref=log_ref,
+                http_status=response.status_code,
+                duration_ms=duration_ms,
+                attempt=attempt_no,
+                status="SUCCESS",
+                response_body=_strip_large_blobs(body),
+            )
+            return body
 
         raise RuntimeError(f"e-Courier {endpoint} request failed") from last_exc
 
@@ -221,6 +307,7 @@ class FifthDimensionCarrier(BaseCarrier):
                         "website": tenant,
                         "loginmode": self.definition.login_mode,
                     },
+                    log_ref=config.carrier_code,
                 )
                 if not isinstance(login_data, dict) or not login_data.get("UserGUID"):
                     status_val = login_data.get("status") if isinstance(login_data, dict) else None
@@ -244,17 +331,9 @@ class FifthDimensionCarrier(BaseCarrier):
                     "/GetCustomers",
                     {"CustomerID": "All"},
                     headers=auth_headers,
+                    log_ref=config.carrier_code,
                 )
                 customer_ids = _extract_customer_ids(customers_data, default_customer_id)
-                log(
-                    logger,
-                    logging.INFO,
-                    "e-Courier API session authenticated",
-                    tenant=tenant,
-                    default_customer_id=default_customer_id,
-                    customer_count=len(customer_ids),
-                    job_count=len(jobs),
-                )
 
                 today = date.today()
                 from_date = (today - timedelta(days=self.definition.lookback_days)).strftime("%m/%d/%Y")
@@ -284,6 +363,7 @@ class FifthDimensionCarrier(BaseCarrier):
                             "/SearchOrders",
                             search_payload,
                             headers=auth_headers,
+                            log_ref=pro,
                         )
                         orders = (
                             [o for o in (search_resp.get("Orders") or []) if isinstance(o, dict)]
@@ -292,6 +372,13 @@ class FifthDimensionCarrier(BaseCarrier):
                         )
                         matched = _select_matching_order(orders, self.normalize_pro(pro))
                         if matched is None:
+                            log_pro_entry(
+                                carrier=self.code,
+                                pros=[pro],
+                                entry_status="SUCCESS",
+                                submit_status="SUCCESS",
+                                attempt=1,
+                            )
                             self.record_pro_response(pro, {"search": None, "order": None}, result)
                             continue
 
@@ -304,17 +391,18 @@ class FifthDimensionCarrier(BaseCarrier):
                                     "/GetJsonOrder",
                                     {"OrderID": order_id},
                                     headers=auth_headers,
+                                    log_ref=pro,
                                 )
-                            except Exception as detail_exc:
-                                log(
-                                    logger,
-                                    logging.WARNING,
-                                    "e-Courier GetJsonOrder failed; falling back to SearchOrders summary",
-                                    pro=pro,
-                                    order_id=order_id,
-                                    error=type(detail_exc).__name__,
-                                )
+                            except Exception:
+                                pass
 
+                        log_pro_entry(
+                            carrier=self.code,
+                            pros=[pro],
+                            entry_status="SUCCESS",
+                            submit_status="SUCCESS",
+                            attempt=1,
+                        )
                         combined = _strip_large_blobs({"search": matched, "order": detail_resp})
                         self.record_pro_response(pro, combined, result)
                     except Exception as exc:
@@ -359,19 +447,6 @@ class FifthDimensionCarrier(BaseCarrier):
                     result.outcomes[pro] = "missing"
                     result.summaries[pro] = {"error_message": "no carrier JSON captured for PRO"}
 
-        found_n = sum(1 for val in result.outcomes.values() if val == "found")
-        not_found_n = sum(1 for val in result.outcomes.values() if val == "not_found")
-        log(
-            logger,
-            logging.INFO,
-            "batch scrape summary",
-            captured=len(result.received),
-            found=found_n,
-            not_found=not_found_n,
-            missing=len(result.missing),
-            errors=len(result.errors),
-            first_error=result.first_error or "",
-        )
         return result
 
     async def scrape_chunk(
