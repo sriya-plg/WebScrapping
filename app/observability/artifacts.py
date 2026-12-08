@@ -90,15 +90,8 @@ async def save_failure_artifacts(
                 saved["trace"] = str(trace_path)
             except Exception as exc:
                 saved["trace"] = f"failed: {exc}"
-
-        logger.info(
-            "failure artifacts saved | carrier=%s step=%s artifacts=%s",
-            carrier_code,
-            step_name,
-            saved,
-        )
-    except Exception as exc:
-        logger.warning("failed to save failure artifacts: %s", exc)
+    except Exception:
+        pass
 
     return saved
 

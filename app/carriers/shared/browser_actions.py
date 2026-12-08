@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 import random
 import re
 from pathlib import Path
@@ -12,9 +11,6 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from app.browser.base import BrowserSession
 from app.browser.session_utils import DEFAULT_CONSENT_SELECTORS
 from app.carriers.shared.parsing import pro_digits
-from app.logging_setup import log
-
-logger = logging.getLogger(__name__)
 
 
 def safe_url(url: str, secrets: Sequence[str] = ()) -> str:
@@ -65,7 +61,6 @@ async def dismiss_consent(
         try:
             if await session.is_visible(sel):
                 await session.click(sel)
-                log(logger, logging.INFO, "cookie banner dismissed", selector=sel)
                 await asyncio.sleep(1)
                 return
         except Exception:
@@ -92,13 +87,6 @@ async def resolve_tracking_controls(
         if discovered and discovered.get("input"):
             input_sel = discovered["input"]
             submit_sel = submit_selector or discovered.get("submit") or submit_sel
-            log(
-                logger,
-                logging.INFO,
-                "tracking controls auto-discovered",
-                input_selector=input_sel,
-                submit_selector=submit_sel,
-            )
     if not input_sel:
         raise TimeoutError("tracking input was not available")
 
@@ -106,9 +94,7 @@ async def resolve_tracking_controls(
         discovered = await session.discover_search_box()
         if discovered and discovered.get("submit"):
             submit_sel = discovered["submit"]
-            log(logger, logging.INFO, "submit control auto-discovered", submit_selector=submit_sel)
 
-    log(logger, logging.INFO, "tracking controls ready", input_selector=input_sel, submit_selector=submit_sel)
     return input_sel, submit_sel
 
 
@@ -183,20 +169,10 @@ async def verify_tracking_input(
     expected_clean = _normalize_tracking_text(expected_text)
     actual_clean = _normalize_tracking_text(actual_val or "")
     if actual_clean == expected_clean:
-        log(logger, logging.INFO, "tracking input verified", line_count=len(_tracking_lines(actual_clean)), mode="exact")
         return
 
     expected_lines = _tracking_lines(expected_clean)
     actual_lines = _tracking_lines(actual_clean)
-    log(
-        logger,
-        logging.WARNING,
-        "tracking input mismatch after entry",
-        expected_lines=expected_lines,
-        actual_lines=actual_lines,
-        expected_line_count=len(expected_lines),
-        actual_line_count=len(actual_lines),
-    )
 
     setter = getattr(session, "set_input_value", None)
     if setter is not None:
@@ -204,12 +180,6 @@ async def verify_tracking_input(
         actual_val = await session.get_value(selector)
         actual_clean = _normalize_tracking_text(actual_val or "")
         if actual_clean == expected_clean:
-            log(
-                logger,
-                logging.INFO,
-                "tracking input corrected via set_input_value",
-                line_count=len(_tracking_lines(actual_clean)),
-            )
             return
 
     merged = [line for line in actual_lines if len(pro_digits(line)) > 12]
@@ -239,8 +209,8 @@ async def wait_before_submit(
     if wait_ready is not None and submit_selector:
         try:
             await wait_ready(submit_selector, timeout_s=min(20.0, response_timeout_s))
-        except Exception as exc:
-            logger.warning("submit control not ready before click: %s", type(exc).__name__)
+        except Exception:
+            pass
     if pre_submit_delay_s > 0:
         await asyncio.sleep(pre_submit_delay_s)
     else:
@@ -265,8 +235,8 @@ async def return_to_url(
             await dismiss_consent(session, consent_selectors)
             if settle_s > 0:
                 await asyncio.sleep(settle_s)
-    except Exception as exc:
-        logger.warning("return to tracking page failed: %s", type(exc).__name__)
+    except Exception:
+        pass
 
 
 async def check_not_found_markers(session: BrowserSession, markers: Sequence[str]) -> str | None:
@@ -297,22 +267,8 @@ async def save_diagnostic(
     screenshot = debug_dir / f"{name}.png"
     url_file = debug_dir / f"{name}.url"
     try:
-        path = await session.save_debug(str(screenshot))
+        await session.save_debug(str(screenshot))
         url_file.parent.mkdir(parents=True, exist_ok=True)
         url_file.write_text(safe_url(session.current_url(), secrets), encoding="utf-8")
-        logger.warning(
-            "scrape diagnostic saved",
-            extra={
-                "fields": {
-                    "client": client,
-                    "carrier_code": code,
-                    "screenshot": path,
-                    "page_url_file": str(url_file),
-                }
-            },
-        )
-    except Exception as exc:
-        logger.warning(
-            "scrape diagnostic could not be saved",
-            extra={"fields": {"carrier_code": code, "error": type(exc).__name__}},
-        )
+    except Exception:
+        pass

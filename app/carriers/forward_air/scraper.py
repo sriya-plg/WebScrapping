@@ -1,7 +1,6 @@
 """Self-contained Forward Air carrier scraper and TMS mapper."""
 from __future__ import annotations
 
-import logging
 import re
 from typing import Any
 
@@ -13,17 +12,13 @@ from app.carriers.shared.browser_actions import (
     check_not_found_markers,
     fill_tag_input,
     resolve_tracking_controls,
-    response_url_without_query,
     wait_before_submit,
 )
 from app.carriers.shared.parsing import clean_pro, path_values
 from app.exceptions import ChallengeError
 from app.observability.tracing import traced_step
-from app.logging_setup import log
 from app.models import CaptureOutcome, ScrapeBatchResult, TrackingJob, TrackingResult
 from app.tms.payload import ActivityContext, CarrierActivityPayload
-
-logger = logging.getLogger(__name__)
 
 _DEFAULT_NOT_FOUND_MARKERS = (
     "not found or tracking information unavailable",
@@ -153,23 +148,7 @@ class ForwardAirCarrier(BaseCarrier):
 
             if not matches:
                 not_found = await check_not_found_markers(session, _DEFAULT_NOT_FOUND_MARKERS)
-                if not_found:
-                    log(
-                        logger,
-                        logging.WARNING,
-                        "carrier site reports tracking not found",
-                        pros=list(keys.values()),
-                        detail=not_found[:200],
-                    )
-                else:
-                    log(
-                        logger,
-                        logging.WARNING,
-                        "no tracking JSON matched pattern",
-                        pattern=cfg.response_url_pattern,
-                        captured_json_urls=[response_url_without_query(r.url) for r in responses[:12]],
-                        captured_count=len(responses),
-                    )
+                if not not_found:
                     raise TimeoutError("no tracking JSON response matched the configured URL pattern")
             step11.set_info(matched_count=len(matches), total_responses=len(responses))
 
@@ -180,10 +159,12 @@ class ForwardAirCarrier(BaseCarrier):
         ):
             for response in matches:
                 if self._assign_results_batch(response, keys, result):
+                    self.record_api_response(response, ",".join(keys.values()))
                     continue
                 if len(keys) == 1:
                     only_pro = next(iter(keys.values()))
                     self.record_pro_response(only_pro, response.json, result)
+                    self.record_api_response(response, only_pro)
 
     def parse_response(self, raw: Any, job: TrackingJob) -> TrackingResult:
         return parse_forward_air_response(raw, job)

@@ -41,6 +41,8 @@ class CapturedResponse:
     url: str
     status: int
     json: Any | None
+    method: str = ""
+    duration_ms: float | None = None
 
 
 class BrowserSession(ABC):

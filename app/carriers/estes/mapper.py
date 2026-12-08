@@ -8,7 +8,6 @@ from app.carriers.estes.config import ESTES_CONFIG
 from app.carriers.shared.parsing import (
     first_non_empty,
     get_path,
-    iso_offset_label,
     parse_loose_datetime,
     status_from_text,
     strip_time_offset,
@@ -79,7 +78,6 @@ def _parse_movement_history(record: dict[str, Any]) -> list[TrackingEvent]:
             continue
 
         latest_ts: str | None = None
-        latest_tz: str | None = None
         latest_key: tuple[int, float | str] | None = None
 
         for child in child_rows:
@@ -88,7 +86,6 @@ def _parse_movement_history(record: dict[str, Any]) -> list[TrackingEvent]:
                 child.get("referenceTime"),
                 preserve_offset=True,
             ) or parse_loose_datetime(first_non_empty(child.get("date"), child.get("referenceDate")))
-            tz = first_non_empty(child.get("timezone"), child.get("tz"), iso_offset_label(ts))
             status_val = first_non_empty(
                 child.get("conciseStatus"),
                 child.get("expandedStatus"),
@@ -113,7 +110,6 @@ def _parse_movement_history(record: dict[str, Any]) -> list[TrackingEvent]:
                     description=desc_val,
                     city=city,
                     state=state,
-                    timezone=tz,
                     lat=lat,
                     long=lng,
                 )
@@ -122,7 +118,6 @@ def _parse_movement_history(record: dict[str, Any]) -> list[TrackingEvent]:
             if latest_key is None or key >= latest_key:
                 latest_key = key
                 latest_ts = ts
-                latest_tz = tz
 
         # Append one synthetic parent movement event anchored to the latest child scan time.
         parent_code = first_non_empty(
@@ -148,7 +143,6 @@ def _parse_movement_history(record: dict[str, Any]) -> list[TrackingEvent]:
                 description=parent_desc,
                 city=city,
                 state=state,
-                timezone=latest_tz,
                 lat=lat,
                 long=lng,
             )
@@ -163,7 +157,6 @@ def _parse_movement_history(record: dict[str, Any]) -> list[TrackingEvent]:
             event.city,
             event.description,
             event.timestamp,
-            event.timezone,
             event.lat,
             event.long,
         )
@@ -181,7 +174,6 @@ def _parse_flat_history(raw: dict[str, Any]) -> list[TrackingEvent]:
             continue
         raw_ts = first_non_empty(item.get("date"), item.get("referenceDate"), item.get("timestamp"))
         ts = parse_loose_datetime(raw_ts) if raw_ts else None
-        tz = first_non_empty(item.get("timezone"), item.get("tz"), iso_offset_label(ts))
         lat, lng = _geo_lat_long(item.get("location") if isinstance(item.get("location"), dict) else item)
         events.append(
             TrackingEvent(
@@ -192,7 +184,6 @@ def _parse_flat_history(raw: dict[str, Any]) -> list[TrackingEvent]:
                 location=item.get("location") if isinstance(item.get("location"), str) else None,
                 city=get_path(item, "location.address.city"),
                 state=get_path(item, "location.address.state"),
-                timezone=tz,
                 lat=lat,
                 long=lng,
             )

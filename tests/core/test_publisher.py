@@ -105,8 +105,11 @@ def test_publish_batch_posts_one_per_housebill_and_logs(caplog):
     assert by_hb["H1"]["mlStatus"] == 3
     assert by_hb["H2"]["mlStatus"] == 4
     assert "missing" in by_hb["H2"]["mlLog"]
-    assert "--- scrape capture housebill=H1 pro=p1 ---" in caplog.text
-    assert "--- TMS payload (AddCarrierActivity) housebill=H1 pro=p1 ---" in caplog.text
+    assert "[SCRAPE] carrier=SAIA housebill=H1 pro=p1 outcome=FOUND" in caplog.text
+    assert "scraped_content:" in caplog.text
+    assert "[TMS] carrier=SAIA housebill=H1 pro=p1 post=SUCCESS http_status=200" in caplog.text
+    assert "[SCRAPE] carrier=SAIA housebill=H2 pro=p2 outcome=ERROR" in caplog.text
+    assert caplog.text.count("tms_payload:") == 2
 
 
 def test_publish_batch_skips_or_posts_errors_and_handles_rejection(caplog):

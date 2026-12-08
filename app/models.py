@@ -20,7 +20,7 @@ class CarrierConfig(BaseModel):
     carrier_name: str = Field(alias="carrierName")
     carrier_code: str = Field(alias="carrierCode")
     tracking_url: str | None = Field(None, alias="trackingUrl")
-    bill_to: int = Field(alias="billTo")
+    bill_to: int = Field(0, alias="billTo")
     customer_name: str | None = Field(None, alias="customerName")
     processing_frequency: int | None = Field(None, alias="processingFrequency")
     processing_delay: int | None = Field(None, alias="processingDelay")
@@ -29,6 +29,13 @@ class CarrierConfig(BaseModel):
     is_active: bool = Field(alias="isActive")
     created_by: int | None = Field(None, alias="createdBy")
     search_by: str = Field("proNumber", alias="searchBy")
+
+    @field_validator("bill_to", mode="before")
+    @classmethod
+    def _coerce_bill_to(cls, value: Any) -> int:
+        if value is None or value == "":
+            return 0
+        return int(value)
 
 
 class ShipmentRef(BaseModel):

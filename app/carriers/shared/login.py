@@ -8,16 +8,12 @@ Never logs credentials or secret values.
 from __future__ import annotations
 
 import asyncio
-import logging
 from typing import Any, Sequence
 
 from pydantic import BaseModel, ConfigDict, SecretStr
 
 from app.browser.base import BrowserSession
 from app.exceptions import ChallengeError
-from app.logging_setup import log
-
-logger = logging.getLogger(__name__)
 
 
 class LoginError(RuntimeError):
@@ -115,8 +111,8 @@ async def _resolve_login_controls(
             if await session.is_visible(cfg.open_selector):
                 await session.click(cfg.open_selector)
                 await asyncio.sleep(0.5)
-        except Exception as exc:
-            logger.debug("login opener click bypassed: %s", type(exc).__name__)
+        except Exception:
+            pass
 
     if not (user_sel and pass_sel and submit_sel):
         discovered = await session.discover_login_form() or {}
@@ -125,8 +121,8 @@ async def _resolve_login_controls(
                 await session.click(discovered["open"])
                 await asyncio.sleep(0.6)
                 discovered = await session.discover_login_form() or {}
-            except Exception as exc:
-                logger.debug("auto-discovered login opener click bypassed: %s", type(exc).__name__)
+            except Exception:
+                pass
 
         user_sel = user_sel or discovered.get("username")
         pass_sel = pass_sel or discovered.get("password")
@@ -165,8 +161,15 @@ async def ensure_logged_in(
         return False
 
     if cfg.success_selector and await session.is_visible(cfg.success_selector):
-        log(logger, logging.INFO, "carrier session already authenticated", carrier_code=carrier_code)
         return False
+
+    if input_selector and await session.is_visible(input_selector):
+        login_visible = bool(
+            (cfg.username_selector and await session.is_visible(cfg.username_selector))
+            or (cfg.password_selector and await session.is_visible(cfg.password_selector))
+        )
+        if not login_visible:
+            return False
 
     if cfg.login_url:
         current = session.current_url() or ""
@@ -176,16 +179,28 @@ async def ensure_logged_in(
     if await session.looks_blocked(block_markers):
         raise ChallengeError(f"Bot challenge detected before login for {carrier_code}")
 
+    # Wait briefly for either an authenticated control or the login form (handles SPA redirects).
+    if cfg.username_selector or cfg.password_selector:
+        auth_probe = cfg.success_selector or input_selector
+        probe_deadline = asyncio.get_running_loop().time() + min(6.0, cfg.timeout_s)
+        while asyncio.get_running_loop().time() < probe_deadline:
+            if auth_probe and await session.is_visible(auth_probe):
+                login_visible = bool(
+                    (cfg.username_selector and await session.is_visible(cfg.username_selector))
+                    or (cfg.password_selector and await session.is_visible(cfg.password_selector))
+                )
+                if not login_visible:
+                    return False
+            if (cfg.username_selector and await session.is_visible(cfg.username_selector)) or (
+                cfg.password_selector and await session.is_visible(cfg.password_selector)
+            ):
+                break
+            await asyncio.sleep(0.25)
+
     user_sel, pass_sel, submit_sel = await _resolve_login_controls(session, cfg)
     if not user_sel and not pass_sel:
         if cfg.required and cfg.enabled:
             raise LoginFailedError(f"Login form was not found for {carrier_code}")
-        log(
-            logger,
-            logging.INFO,
-            "no login form visible; continuing with existing session",
-            carrier_code=carrier_code,
-        )
         return False
 
     if user_sel and not await session.wait_for_selector(user_sel, timeout_s=min(20.0, response_timeout_s)):
@@ -193,7 +208,6 @@ async def ensure_logged_in(
             raise ChallengeError(f"Bot challenge detected on login page for {carrier_code}")
         raise LoginFailedError(f"Login username field ({user_sel}) not found for {carrier_code}")
 
-    log(logger, logging.INFO, "submitting portal login credentials", carrier_code=carrier_code)
     if user_sel:
         await session.fill(user_sel, user_val, human=False)
 
@@ -253,12 +267,15 @@ async def ensure_logged_in(
         )
 
     await session.save_state()
-    log(logger, logging.INFO, "portal login complete and session state saved", carrier_code=carrier_code)
 
     if tracking_url:
+        already_ready = bool(
+            input_selector
+            and await session.wait_for_selector(input_selector, timeout_s=min(8.0, response_timeout_s))
+        )
         current = (session.current_url() or "").split("?")[0].rstrip("/")
         target = tracking_url.split("?")[0].rstrip("/")
-        if current != target:
+        if not already_ready and current != target:
             await session.goto(tracking_url)
             if await session.looks_blocked(block_markers):
                 raise ChallengeError(f"Bot challenge detected navigating to tracking page for {carrier_code}")

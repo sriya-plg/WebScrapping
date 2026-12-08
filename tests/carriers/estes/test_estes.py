@@ -203,7 +203,7 @@ def test_estes_movement_history_maps_to_add_carrier_activity():
         "Actual Delivery",
     ]
     assert result.events[0].code == "Pickup Location Serviced"
-    assert result.events[0].timezone == "-05:00"
+    assert result.events[0].timezone is None
     assert result.events[0].lat == pytest.approx(32.837842)
     assert result.events[0].long == pytest.approx(-97.3410885)
     assert result.events[2].timestamp == "2026-10-06T02:44:48-05:00"
@@ -233,7 +233,7 @@ def test_estes_movement_history_maps_to_add_carrier_activity():
     ]
     assert all(len(ev["code"]) <= 50 for ev in payload["events"])
     assert payload["events"][2]["eventDateTime"] == "2026-10-06T02:44:48-05:00"
-    assert payload["events"][2]["timezone"] == "-05:00"
+    assert "timezone" not in payload["events"][2]
     assert payload["events"][3]["eventDateTime"] == "2026-10-06T21:37:45-05:00"
     assert payload["events"][-1]["eventDateTime"] == "2026-10-07T13:01:59-05:00"
 
@@ -280,12 +280,13 @@ def test_estes_status_history_dedupes_and_preserves_offsets():
     assert result.events[0].city == "Salt Lake City"
     assert result.events[0].state == "UT"
     assert result.events[0].timestamp == "2026-09-04T13:46:52-06:00"
-    assert result.events[0].timezone == "-06:00"
+    assert result.events[0].timezone is None
     assert result.events[3].city is None
     assert result.events[3].lat is None
 
     payload = build_estes_activity(job, result, _ctx()).to_wire_dict()
     assert payload["events"][0]["eventDateTime"] == "2026-09-04T13:46:52-06:00"
+    assert "timezone" not in payload["events"][0]
     assert payload["events"][0]["city"] == "Salt Lake City"
     assert payload["events"][0]["state"] == "UT"
     assert payload["events"][3]["lat"] == 0

@@ -8,20 +8,17 @@ Owns all HTTP transport, retries, auth headers, and response parsing for:
 from __future__ import annotations
 
 import asyncio
-import json
-import logging
 import os
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 import httpx
 
 from app.backend.credentials import CredentialDecryptionError, make_credential_resolver
-from app.logging_setup import log, register_secret
+from app.logging_setup import log_api, register_secret
 from app.models import CarrierConfig, ShipmentRef
 from app.settings import BackendSettings
-
-logger = logging.getLogger(__name__)
 
 
 class BackendError(RuntimeError):
@@ -52,6 +49,7 @@ class ActivityPostResult:
     status_code: int | None
     body: Any
     error_message: str = ""
+    duration_ms: float | None = None
 
 
 class BackendClient(Protocol):
@@ -112,29 +110,138 @@ class HttpBackend:
     async def __aexit__(self, *_exc) -> None:
         await self.close()
 
-    async def _request_json(self, method: str, path: str, **kwargs) -> Any:
+    async def _request_json(
+        self,
+        method: str,
+        path: str,
+        *,
+        log_carrier: str = "-",
+        log_ref: str = "-",
+        **kwargs,
+    ) -> Any:
         attempts = max(1, self.settings.retry_attempts)
         for attempt in range(attempts):
+            attempt_no = attempt + 1
+            started = time.monotonic()
             try:
                 response = await self.http.request(method, path, **kwargs)
-            except (httpx.TimeoutException, httpx.NetworkError) as exc:
+            except httpx.TimeoutException as exc:
+                duration_ms = (time.monotonic() - started) * 1000
+                log_api(
+                    method=method,
+                    endpoint=path,
+                    carrier=log_carrier,
+                    ref=log_ref,
+                    http_status=None,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="timeout",
+                    reason=f"{type(exc).__name__}: {exc}",
+                )
                 if attempt + 1 >= attempts:
                     raise BackendUnavailable("backend request failed or timed out") from exc
                 await asyncio.sleep(min(2**attempt, 8))
                 continue
+            except httpx.NetworkError as exc:
+                duration_ms = (time.monotonic() - started) * 1000
+                log_api(
+                    method=method,
+                    endpoint=path,
+                    carrier=log_carrier,
+                    ref=log_ref,
+                    http_status=None,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="network_error",
+                    reason=f"{type(exc).__name__}: {exc}",
+                )
+                if attempt + 1 >= attempts:
+                    raise BackendUnavailable("backend request failed or timed out") from exc
+                await asyncio.sleep(min(2**attempt, 8))
+                continue
+
+            duration_ms = (time.monotonic() - started) * 1000
             if response.status_code in (401, 403):
+                log_api(
+                    method=method,
+                    endpoint=path,
+                    carrier=log_carrier,
+                    ref=log_ref,
+                    http_status=response.status_code,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="api_error",
+                    reason="backend authentication failed",
+                )
                 raise BackendAuthError(f"backend authentication failed ({response.status_code})")
             if response.status_code >= 500:
+                log_api(
+                    method=method,
+                    endpoint=path,
+                    carrier=log_carrier,
+                    ref=log_ref,
+                    http_status=response.status_code,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="api_error",
+                    reason=f"HTTP {response.status_code}",
+                    response_body=_parse_response_body(response),
+                )
                 if attempt + 1 < attempts:
                     await asyncio.sleep(min(2**attempt, 8))
                     continue
                 raise BackendUnavailable(f"backend unavailable ({response.status_code})")
             if response.is_error:
+                log_api(
+                    method=method,
+                    endpoint=path,
+                    carrier=log_carrier,
+                    ref=log_ref,
+                    http_status=response.status_code,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="api_error",
+                    reason=f"HTTP {response.status_code}",
+                    response_body=_parse_response_body(response),
+                )
                 raise BackendError(f"backend rejected request ({response.status_code})")
             try:
-                return response.json()
+                parsed = response.json()
             except ValueError as exc:
+                log_api(
+                    method=method,
+                    endpoint=path,
+                    carrier=log_carrier,
+                    ref=log_ref,
+                    http_status=response.status_code,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="api_error",
+                    reason="invalid JSON response",
+                    response_body=(response.text or "")[:2000],
+                )
                 raise BackendSchemaError("backend response was not valid JSON") from exc
+
+            row_count = len(parsed) if isinstance(parsed, list) else None
+            log_api(
+                method=method,
+                endpoint=path,
+                carrier=log_carrier,
+                ref=log_ref,
+                http_status=response.status_code,
+                duration_ms=duration_ms,
+                attempt=attempt_no,
+                status="SUCCESS",
+                detail=f"rows={row_count}" if row_count is not None else None,
+                response_body=parsed,
+            )
+            return parsed
         raise BackendUnavailable("backend unavailable")
 
     @staticmethod
@@ -151,6 +258,8 @@ class HttpBackend:
         data = await self._request_json(
             self.settings.carrier_config_method,
             self.settings.carrier_config_path,
+            log_carrier="-",
+            log_ref="configs",
         )
         configs: list[CarrierConfig] = []
         for row in self._rows(data, "carrier configuration"):
@@ -183,56 +292,105 @@ class HttpBackend:
             "POST",
             self.settings.shipments_path,
             json={"billTo": bill_to, "carrierCode": carrier_code},
+            log_carrier=carrier_code,
+            log_ref=f"billTo={bill_to}",
         )
         shipments: list[ShipmentRef] = []
         for row in self._rows(data, "shipment"):
             try:
                 shipments.append(ShipmentRef.model_validate(row))
             except Exception:
-                logger.warning(
-                    "skipping invalid shipment row | bill_to=%s carrier_code=%s",
-                    bill_to,
-                    carrier_code,
-                )
+                continue
         return shipments
 
     async def add_carrier_activity(self, payload: dict[str, Any]) -> ActivityPostResult:
         """POST one AddCarrierActivity payload with transient retries and body inspection."""
         attempts = max(1, self.settings.retry_attempts)
-        housebill = payload.get("housebill")
-        pro_number = payload.get("proNumber")
         last_error = ""
         last_status: int | None = None
         last_body: Any = ""
+        total_started = time.monotonic()
+        carrier_ref = str(payload.get("carrierCode") or "-")
+        shipment_ref = str(payload.get("proNumber") or payload.get("housebill") or "-")
 
         for attempt in range(attempts):
+            attempt_no = attempt + 1
+            started = time.monotonic()
             try:
                 response = await self.http_activity.post(
                     self.settings.carrier_activity_path,
                     json=payload,
                 )
-            except (httpx.TimeoutException, httpx.NetworkError) as exc:
+            except httpx.TimeoutException as exc:
+                duration_ms = (time.monotonic() - started) * 1000
                 last_error = f"{type(exc).__name__}: {exc}"
+                log_api(
+                    method="POST",
+                    endpoint=self.settings.carrier_activity_path,
+                    carrier=carrier_ref,
+                    ref=shipment_ref,
+                    http_status=None,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="timeout",
+                    reason=last_error,
+                )
                 if attempt + 1 < attempts:
                     await asyncio.sleep(min(15, 2**attempt))
                     continue
-                return ActivityPostResult(ok=False, status_code=None, body="", error_message=last_error)
+                return ActivityPostResult(
+                    ok=False,
+                    status_code=None,
+                    body="",
+                    error_message=last_error,
+                    duration_ms=(time.monotonic() - total_started) * 1000,
+                )
+            except httpx.NetworkError as exc:
+                duration_ms = (time.monotonic() - started) * 1000
+                last_error = f"{type(exc).__name__}: {exc}"
+                log_api(
+                    method="POST",
+                    endpoint=self.settings.carrier_activity_path,
+                    carrier=carrier_ref,
+                    ref=shipment_ref,
+                    http_status=None,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="network_error",
+                    reason=last_error,
+                )
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(min(15, 2**attempt))
+                    continue
+                return ActivityPostResult(
+                    ok=False,
+                    status_code=None,
+                    body="",
+                    error_message=last_error,
+                    duration_ms=(time.monotonic() - total_started) * 1000,
+                )
 
+            duration_ms = (time.monotonic() - started) * 1000
             body = _parse_response_body(response)
             last_status, last_body = response.status_code, body
-            self._log_activity_response(housebill, pro_number, response.status_code, body)
 
             if response.is_error:
-                log(
-                    logger,
-                    logging.WARNING,
-                    "AddCarrierActivity HTTP error",
-                    housebill=housebill,
-                    pro=pro_number,
-                    http_status=response.status_code,
-                    response=str(body)[:500],
-                )
                 last_error = f"HTTP {response.status_code}: {str(body)[:500]}"
+                log_api(
+                    method="POST",
+                    endpoint=self.settings.carrier_activity_path,
+                    carrier=carrier_ref,
+                    ref=shipment_ref,
+                    http_status=response.status_code,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="api_error",
+                    reason=last_error,
+                    response_body=body,
+                )
                 if response.status_code >= 500 and attempt + 1 < attempts:
                     await asyncio.sleep(min(15, 2**attempt))
                     continue
@@ -241,38 +399,56 @@ class HttpBackend:
                     status_code=response.status_code,
                     body=body,
                     error_message=last_error,
+                    duration_ms=(time.monotonic() - total_started) * 1000,
                 )
 
             rejection = _activity_body_rejected(body)
             if rejection:
+                log_api(
+                    method="POST",
+                    endpoint=self.settings.carrier_activity_path,
+                    carrier=carrier_ref,
+                    ref=shipment_ref,
+                    http_status=response.status_code,
+                    duration_ms=duration_ms,
+                    attempt=attempt_no,
+                    status="FAILED",
+                    failure_kind="api_error",
+                    reason=rejection,
+                    response_body=body,
+                )
                 return ActivityPostResult(
                     ok=False,
                     status_code=response.status_code,
                     body=body,
                     error_message=rejection,
+                    duration_ms=(time.monotonic() - total_started) * 1000,
                 )
-            return ActivityPostResult(ok=True, status_code=response.status_code, body=body)
+
+            log_api(
+                method="POST",
+                endpoint=self.settings.carrier_activity_path,
+                carrier=carrier_ref,
+                ref=shipment_ref,
+                http_status=response.status_code,
+                duration_ms=duration_ms,
+                attempt=attempt_no,
+                status="SUCCESS",
+                response_body=body,
+            )
+            return ActivityPostResult(
+                ok=True,
+                status_code=response.status_code,
+                body=body,
+                duration_ms=(time.monotonic() - total_started) * 1000,
+            )
 
         return ActivityPostResult(
             ok=False,
             status_code=last_status,
             body=last_body,
             error_message=last_error or "AddCarrierActivity failed",
-        )
-
-    @staticmethod
-    def _log_activity_response(housebill: Any, pro_number: Any, status_code: int, body: Any) -> None:
-        formatted = (
-            json.dumps(body, indent=2, default=str, ensure_ascii=False)
-            if not isinstance(body, str)
-            else body
-        )
-        logger.info(
-            "--- TMS HTTP response (AddCarrierActivity) housebill=%s pro=%s http=%s ---\n%s\n--- end TMS HTTP response ---",
-            housebill,
-            pro_number,
-            status_code,
-            formatted,
+            duration_ms=(time.monotonic() - total_started) * 1000,
         )
 
     async def close(self) -> None:
