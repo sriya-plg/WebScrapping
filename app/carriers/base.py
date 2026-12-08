@@ -298,15 +298,20 @@ class BaseCarrier(ABC):
         stage: str,
         default_step: str,
         pros_label: str,
-        pros_list: list[str],
         is_single_pro: bool,
         secrets: list[str],
         result: ScrapeBatchResult,
+        pros_list: list[str] | None = None,
         tracking_url: str | None = None,
         attempt_no: int = 1,
         duration_ms: float | None = None,
         seen_failures: dict[tuple[str, str, str], dict[str, Any]] | None = None,
     ) -> None:
+        pros_list = (
+            list(pros_list)
+            if pros_list is not None
+            else [p.strip() for p in (pros_label or "").split(",") if p.strip()]
+        )
         failed_step = getattr(exc, "failed_step", default_step)
         err_type = type(exc).__name__
         safe_msg = safe_error(exc, secrets)
