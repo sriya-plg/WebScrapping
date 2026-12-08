@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import logging
 import os
 import signal
 import time
@@ -16,10 +15,8 @@ from app.carriers.registry import CarrierRegistry, carrier_registry
 from app.core.intervention import InterventionQueue
 from app.core.runner import Runner
 from app.core.services import Services
-from app.logging_setup import append_run_output, setup_logging
+from app.logging_setup import setup_logging
 from app.settings import load_settings
-
-logger = logging.getLogger("main")
 
 
 def build(args=None):
@@ -101,7 +98,7 @@ async def daemon(settings, runner: Runner):
                 previous[sig] = signal.signal(sig, handler)
             except (OSError, ValueError):
                 pass
-    logger.info("daemon started | interval_hours=%s", interval_hours)
+    print(f"daemon started | interval_hours={interval_hours}")
     try:
         while not stop_event.is_set():
             started = time.monotonic()
@@ -113,25 +110,23 @@ async def daemon(settings, runner: Runner):
                 else:
                     await task
             except asyncio.TimeoutError:
-                logger.error("run exceeded timeout; cancelling it")
+                print("run exceeded timeout; cancelling it")
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
             except asyncio.CancelledError:
                 if stopping["count"] > 1:
                     break
                 raise
-            except Exception:
-                logger.exception("run failed; daemon will continue")
+            except Exception as exc:
+                print(f"run failed ({type(exc).__name__}: {exc}); daemon will continue")
             finally:
                 stopping["task"] = None
             remaining = max(0, started + interval_seconds - time.monotonic())
             if stop_event.is_set():
                 break
             next_at = datetime.now().astimezone() + timedelta(seconds=remaining)
-            logger.info(
-                "next run at %s; sleeping %.1f seconds",
-                next_at.strftime("%Y-%m-%d %H:%M:%S %Z"),
-                remaining,
+            print(
+                f"next run at {next_at.strftime('%Y-%m-%d %H:%M:%S %Z')}; sleeping {remaining:.1f} seconds"
             )
             try:
                 await asyncio.wait_for(stop_event.wait(), timeout=remaining)
@@ -140,7 +135,7 @@ async def daemon(settings, runner: Runner):
     finally:
         for sig, old_handler in previous.items():
             signal.signal(sig, old_handler)
-        logger.info("daemon stopped")
+        print("daemon stopped")
 
 
 async def _dispatch(args, settings, services, registry, runner):
@@ -151,9 +146,7 @@ async def _dispatch(args, settings, services, registry, runner):
                 args.force,
                 {v.upper() for v in args.client} if args.client else None,
             )
-            output = str(result)
-            print(output)
-            append_run_output(runner.last_log_file, output)
+            print(str(result))
         elif args.cmd == "daemon":
             await daemon(settings, runner)
         else:

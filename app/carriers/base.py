@@ -6,7 +6,6 @@ browser scraping workflow, raw JSON parsing, and TMS payload customization.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import time
 import traceback
@@ -16,7 +15,7 @@ from typing import Any, ClassVar, Iterator
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.browser.base import BrowserConfig, BrowserProvider, BrowserSession
+from app.browser.base import BrowserConfig, BrowserProvider, BrowserSession, CapturedResponse
 from app.browser.session_utils import session_key
 from app.carriers.shared.browser_actions import (
     dismiss_consent,
@@ -29,7 +28,16 @@ from app.carriers.shared.browser_actions import (
 from app.carriers.shared.login import LoginConfig, ensure_logged_in
 from app.carriers.shared.parsing import clean_pro
 from app.exceptions import ChallengeError
-from app.logging_setup import carrier_var, client_var, log, run_id_var
+from app.logging_setup import (
+    carrier_var,
+    classify_failure,
+    client_var,
+    log_api,
+    log_pro_entry,
+    log_website,
+    run_id_var,
+    safe_endpoint,
+)
 from app.observability.artifacts import check_block_page, save_failure_artifacts
 from app.observability.tracing import traced_step
 from app.models import (
@@ -118,6 +126,8 @@ class BaseCarrier(ABC):
         self.runtime_config = runtime_config
         self.debug_dir = Path(debug_dir)
         self._diagnostic_index = 0
+        self._chunk_api_records: list[tuple[CapturedResponse, str]] = []
+        self._batch_started_at: float = 0.0
 
     @property
     def code(self) -> str:
@@ -172,26 +182,43 @@ class BaseCarrier(ABC):
         result.received[pro] = raw
         result.outcomes[pro] = outcome
         result.summaries[pro] = summary
-        log(
-            logger,
-            logging.INFO,
-            "tracking response recorded",
-            pro=pro,
-            outcome=outcome,
-            error_code=summary.get("error_code"),
-            error_message=summary.get("error_message"),
-            data_count=summary.get("data_count"),
-        )
-        if raw:
-            try:
-                logger.info(
-                    "extracted JSON [pro=%s outcome=%s]:\n%s",
-                    pro,
-                    outcome,
-                    json.dumps(raw, indent=2, default=str),
-                )
-            except Exception:
-                pass
+
+    def record_api_response(self, response: CapturedResponse, ref: str) -> None:
+        """Record a matched carrier portal API response for structured [API] logging."""
+        records = getattr(self, "_chunk_api_records", None)
+        if records is None:
+            records = []
+            self._chunk_api_records = records
+        records.append((response, ref))
+
+    def _emit_chunk_api_logs(self, pros: list[str], attempt_no: int) -> None:
+        records = getattr(self, "_chunk_api_records", None) or []
+        seen: set[tuple[str, str, int, str]] = set()
+        fallback_ref = ",".join(pros) or "-"
+        for resp, ref in records:
+            endpoint = safe_endpoint(resp.url)
+            method = (resp.method or "GET").upper()
+            clean_ref = ref or fallback_ref
+            dedupe_key = (method, endpoint, resp.status, clean_ref)
+            if dedupe_key in seen:
+                continue
+            seen.add(dedupe_key)
+            failed = resp.status >= 400
+            log_api(
+                method=method,
+                endpoint=endpoint,
+                carrier=self.code,
+                ref=clean_ref,
+                http_status=resp.status,
+                duration_ms=resp.duration_ms,
+                attempt=attempt_no,
+                status="FAILED" if failed else "SUCCESS",
+                failure_kind="api_error" if failed else None,
+                reason=f"HTTP {resp.status}" if failed else None,
+                response_body=resp.json,
+            )
+        if isinstance(records, list):
+            records.clear()
 
     def _job_tracking_url(self, jobs: list[TrackingJob]) -> str | None:
         return self.tracking_url or (jobs[0].carrier.tracking_url if jobs else None)
@@ -202,14 +229,9 @@ class BaseCarrier(ABC):
         tracking_url: str,
         secrets: list[str],
     ) -> None:
-        async with traced_step(
-            7,
-            "navigate to tracking URL",
-            extra={"requested_url": safe_url(tracking_url, secrets)},
-        ) as step:
-            t0 = time.monotonic()
+        nav_started = time.monotonic()
+        async with traced_step(7, "navigate to tracking URL"):
             resp = await session.goto(tracking_url)
-            elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
             final_url = safe_url(session.current_url() or "", secrets)
             page_title = ""
             status_code = getattr(resp, "status", None) if resp else 200
@@ -217,13 +239,6 @@ class BaseCarrier(ABC):
                 page_title = await session.page.title() if hasattr(session, "page") else ""
             except Exception:
                 pass
-            step.set_info(
-                requested_url=safe_url(tracking_url, secrets),
-                final_url=final_url,
-                http_status=status_code,
-                page_title=page_title,
-                elapsed_ms=elapsed_ms,
-            )
 
             page_text = ""
             try:
@@ -232,13 +247,6 @@ class BaseCarrier(ABC):
             except Exception:
                 pass
             block_reason = check_block_page(page_text, final_url, status_code, page_title)
-            if block_reason:
-                logger.warning(
-                    "block page detected after navigation: %s (url=%s, title=%s)",
-                    block_reason,
-                    final_url,
-                    page_title,
-                )
             block_markers = list(self.definition.block_markers) or None
             if await session.looks_blocked(block_markers):
                 raise ChallengeError(f"carrier challenge detected: {block_reason or 'block marker match'}")
@@ -261,6 +269,17 @@ class BaseCarrier(ABC):
         if self.definition.landing_settle_s > 0:
             await asyncio.sleep(self.definition.landing_settle_s)
 
+        post_login_url = safe_url(session.current_url() or tracking_url, secrets)
+        log_website(
+            carrier=self.code,
+            url=safe_url(tracking_url, secrets),
+            final_url=post_login_url or safe_url(tracking_url, secrets),
+            http_status=status_code or 200,
+            duration_ms=(time.monotonic() - nav_started) * 1000,
+            attempt=1,
+            status="SUCCESS",
+        )
+
     async def _return_to_tracking(self, session: BrowserSession, tracking_url: str | None) -> None:
         if not self.definition.return_to_tracking_after_submit:
             return
@@ -279,9 +298,14 @@ class BaseCarrier(ABC):
         stage: str,
         default_step: str,
         pros_label: str,
+        pros_list: list[str],
         is_single_pro: bool,
         secrets: list[str],
         result: ScrapeBatchResult,
+        tracking_url: str | None = None,
+        attempt_no: int = 1,
+        duration_ms: float | None = None,
+        seen_failures: dict[tuple[str, str, str], dict[str, Any]] | None = None,
     ) -> None:
         failed_step = getattr(exc, "failed_step", default_step)
         err_type = type(exc).__name__
@@ -303,21 +327,98 @@ class BaseCarrier(ABC):
             result.traceback_summary = tb_summary
             result.first_error = first_err
 
-        log(
-            logger,
-            logging.ERROR,
-            f"tracking {stage} failed",
-            stage=stage,
-            error=err_type,
-            detail=safe_msg,
-            failed_step=failed_step,
-        )
-        logger.exception("tracking %s failed at step '%s': %s", stage, failed_step, safe_msg)
+        failure_kind = classify_failure(exc, step=failed_step)
+        reason = f"{err_type}: {safe_msg}" if safe_msg else err_type
+
+        # Suppress duplicate identical chunk/fallback carrier-level error log lines within a batch,
+        # while always keeping individual shipment failures tracked on result.errors.
+        should_log = True
+        if stage != "setup" and seen_failures is not None:
+            sig = (failure_kind, failed_step, safe_msg)
+            entry = seen_failures.get(sig)
+            if entry is None:
+                seen_failures[sig] = {"pros": list(pros_list), "reason": reason, "count": 1}
+            else:
+                entry["pros"].extend(pros_list)
+                entry["count"] += 1
+                should_log = False
+
+        if should_log:
+            if stage == "setup":
+                log_website(
+                    carrier=self.code,
+                    url=safe_url(tracking_url or self.tracking_url or "", secrets),
+                    status="FAILED",
+                    attempt=attempt_no,
+                    duration_ms=duration_ms,
+                    failure_kind=failure_kind,
+                    reason=reason,
+                )
+                log_pro_entry(
+                    carrier=self.code,
+                    pros=pros_list,
+                    entry_status="NOT_ATTEMPTED",
+                    submit_status="NOT_ATTEMPTED",
+                    attempt=attempt_no,
+                    failure_kind=failure_kind,
+                    reason=f"website access failed ({reason})",
+                )
+            else:
+                step_lower = (failed_step or "").lower()
+                is_capture_failure = (
+                    "wait for api response" in step_lower
+                    or "parse response" in step_lower
+                    or failure_kind == "response_capture_failure"
+                )
+                if is_capture_failure:
+                    log_pro_entry(
+                        carrier=self.code,
+                        pros=pros_list,
+                        entry_status="SUCCESS",
+                        submit_status="SUCCESS",
+                        attempt=attempt_no,
+                        duration_ms=duration_ms,
+                    )
+                    api_endpoint = str(
+                        getattr(self.definition, "response_url_pattern", None)
+                        or safe_endpoint(tracking_url or "")
+                    )
+                    log_api(
+                        method="XHR",
+                        endpoint=api_endpoint,
+                        carrier=self.code,
+                        ref=pros_label,
+                        http_status=None,
+                        duration_ms=duration_ms,
+                        attempt=attempt_no,
+                        status="FAILED",
+                        failure_kind=failure_kind,
+                        reason=reason,
+                    )
+                else:
+                    entry_failed = any(
+                        kw in step_lower
+                        for kw in ("input", "enter", "fill", "type", "login", "control", "setup")
+                    )
+                    log_pro_entry(
+                        carrier=self.code,
+                        pros=pros_list,
+                        entry_status="FAILED" if entry_failed else "SUCCESS",
+                        submit_status="NOT_ATTEMPTED" if entry_failed else "FAILED",
+                        attempt=attempt_no,
+                        duration_ms=duration_ms,
+                        failure_kind=failure_kind,
+                        reason=reason,
+                    )
+
+        if isinstance(getattr(self, "_chunk_api_records", None), list):
+            self._chunk_api_records.clear()
 
         err_entry: dict[str, str] = {
             "type": err_type,
             "message": safe_msg,
             "failed_step": failed_step,
+            "stage": stage,
         }
         err_entry["pro" if is_single_pro else "pros"] = pros_label
         result.errors.append(err_entry)
@@ -361,38 +462,16 @@ class BaseCarrier(ABC):
             if value
         ]
         session: BrowserSession | None = None
+        seen_failures: dict[tuple[str, str, str], dict[str, Any]] = {}
+        setup_started = time.monotonic()
         try:
             if not tracking_url:
                 raise ValueError("carrier tracking URL is missing")
 
-            log(
-                logger,
-                logging.INFO,
-                "browser session opening",
-                engine=self.browser_config.engine,
-                headless=self.browser_config.headless,
-                channel=self.browser_config.channel or "bundled chromium",
-                tracking_url=safe_url(tracking_url, secrets),
-            )
             client_var.set(self.client_name)
             carrier_var.set(self.code)
             session = await provider.open_session(session_key(self.client_name, self.code))
-            log(
-                logger,
-                logging.INFO,
-                "browser session opened",
-                bill_to=config.bill_to,
-                job_count=len(jobs),
-                batch_size=self.definition.batch_size,
-            )
             await self._open_tracking_page(session, tracking_url, secrets)
-            log(
-                logger,
-                logging.INFO,
-                "tracking page ready",
-                page_url=safe_url(session.current_url() or "", secrets),
-                job_count=len(jobs),
-            )
 
             for chunk_index, chunk in enumerate(_chunks(jobs, self.definition.batch_size)):
                 if chunk_index:
@@ -404,18 +483,19 @@ class BaseCarrier(ABC):
                             self.definition.action_max_delay_s,
                         )
                 pros = [job.search_value for job in chunk]
-                entered = [self.format_pro(pro) for pro in pros]
-                log(
-                    logger,
-                    logging.INFO,
-                    "tracking batch submit",
-                    chunk=chunk_index + 1,
-                    pro_count=len(pros),
-                    pros=pros,
-                    entered_pros=entered,
-                )
+                self._chunk_api_records = []
+                chunk_started = time.monotonic()
                 try:
                     await self.scrape_chunk(session, chunk, result)
+                    log_pro_entry(
+                        carrier=self.code,
+                        pros=pros,
+                        entry_status="SUCCESS",
+                        submit_status="SUCCESS",
+                        attempt=1,
+                        duration_ms=(time.monotonic() - chunk_started) * 1000,
+                    )
+                    self._emit_chunk_api_logs(pros, attempt_no=1)
                 except Exception as exc:
                     await self._record_failure(
                         session,
@@ -423,9 +503,14 @@ class BaseCarrier(ABC):
                         stage="chunk",
                         default_step="chunk_submit",
                         pros_label=",".join(pros),
+                        pros_list=pros,
                         is_single_pro=False,
                         secrets=secrets,
                         result=result,
+                        tracking_url=tracking_url,
+                        attempt_no=1,
+                        duration_ms=(time.monotonic() - chunk_started) * 1000,
+                        seen_failures=seen_failures,
                     )
                 finally:
                     await self._return_to_tracking(session, tracking_url)
@@ -439,8 +524,19 @@ class BaseCarrier(ABC):
                             self.definition.action_min_delay_s,
                             self.definition.action_max_delay_s,
                         )
+                        self._chunk_api_records = []
+                        retry_started = time.monotonic()
                         try:
                             await self.scrape_chunk(session, [job], result)
+                            log_pro_entry(
+                                carrier=self.code,
+                                pros=[job.search_value],
+                                entry_status="SUCCESS",
+                                submit_status="SUCCESS",
+                                attempt=2,
+                                duration_ms=(time.monotonic() - retry_started) * 1000,
+                            )
+                            self._emit_chunk_api_logs([job.search_value], attempt_no=2)
                         except Exception as exc:
                             await self._record_failure(
                                 session,
@@ -448,22 +544,17 @@ class BaseCarrier(ABC):
                                 stage="fallback",
                                 default_step="fallback_submit",
                                 pros_label=job.search_value,
+                                pros_list=[job.search_value],
                                 is_single_pro=True,
                                 secrets=secrets,
                                 result=result,
+                                tracking_url=tracking_url,
+                                attempt_no=2,
+                                duration_ms=(time.monotonic() - retry_started) * 1000,
+                                seen_failures=seen_failures,
                             )
                         finally:
                             await self._return_to_tracking(session, tracking_url)
-                else:
-                    chunk_received = sum(1 for job in chunk if job.search_value in result.received)
-                    log(
-                        logger,
-                        logging.INFO,
-                        "batch scrape complete (no per-PRO retry)",
-                        chunk=chunk_index + 1,
-                        received=chunk_received,
-                        requested=len(chunk),
-                    )
         except Exception as exc:
             await self._record_failure(
                 session,
@@ -471,19 +562,44 @@ class BaseCarrier(ABC):
                 stage="setup",
                 default_step="batch_setup",
                 pros_label=",".join(result.requested),
+                pros_list=list(result.requested),
                 is_single_pro=False,
                 secrets=secrets,
                 result=result,
+                tracking_url=tracking_url,
+                attempt_no=1,
+                duration_ms=(time.monotonic() - setup_started) * 1000,
             )
         finally:
             if session is not None:
                 try:
-                    async with traced_step(13, "close page/context/browser"):
-                        await session.close()
-                except Exception as close_exc:
-                    logger.warning("error closing browser session: %s", close_exc)
+                    await session.close()
+                except Exception:
+                    pass
 
         received_keys = {self.normalize_pro(key) for key in result.received}
+        # Drop transient chunk errors when every PRO in that chunk recovered on retry.
+        unrecovered_errors: list[dict[str, str]] = []
+        for err in result.errors:
+            if err.get("stage") == "chunk":
+                chunk_pros = [p for p in (err.get("pros") or "").split(",") if p]
+                if chunk_pros and all(self.normalize_pro(p) in received_keys for p in chunk_pros):
+                    continue
+            unrecovered_errors.append(err)
+        result.errors = unrecovered_errors
+        if not result.errors:
+            result.failed_step = None
+            result.error_type = None
+            result.error_message = None
+            result.traceback_summary = None
+            result.first_error = None
+        else:
+            first = result.errors[0]
+            result.failed_step = first.get("failed_step")
+            result.error_type = first.get("type")
+            result.error_message = (first.get("message") or "")[:500]
+            result.first_error = f"{result.error_type}@{result.failed_step}"
+
         result.missing = [
             pro for pro in result.requested if self.normalize_pro(pro) not in received_keys
         ]
@@ -502,19 +618,6 @@ class BaseCarrier(ABC):
                     result.outcomes[pro] = "missing"
                     result.summaries[pro] = {"error_message": "no carrier JSON captured for PRO"}
 
-        found_n = sum(1 for val in result.outcomes.values() if val == "found")
-        not_found_n = sum(1 for val in result.outcomes.values() if val == "not_found")
-        log(
-            logger,
-            logging.INFO,
-            "batch scrape summary",
-            captured=len(result.received),
-            found=found_n,
-            not_found=not_found_n,
-            missing=len(result.missing),
-            errors=len(result.errors),
-            first_error=result.first_error or "",
-        )
         return result
 
     @abstractmethod

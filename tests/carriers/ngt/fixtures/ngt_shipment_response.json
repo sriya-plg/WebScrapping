@@ -1,0 +1,110 @@
+{
+  "data": {
+    "shipment": {
+      "id": "e1ded249-3ee6-4c73-a44e-4f6fc7260ca1",
+      "internalNumber": 2544957,
+      "referenceNumber": "23710207",
+      "originService": {
+        "contact": {
+          "id": "fdd7d2c1-f24e-4104-9c63-3a7b21f9a75a",
+          "name": null,
+          "locationName": "LGE US DC",
+          "address": {
+            "lineOne": "159 Milford Rd",
+            "lineTwo": null,
+            "city": "East Windsor",
+            "state": "NJ",
+            "zip": "08520-6146",
+            "country": "USA",
+            "latitude": 40.258537,
+            "longitude": -74.499413
+          }
+        },
+        "contactDesignation": "SHIPPER",
+        "type": "PICKUP",
+        "timezone": null
+      },
+      "destinationService": {
+        "contact": {
+          "id": "c43d0871-b9c4-4e53-9239-2dc8884de28c",
+          "name": "PHIL THOMPSON",
+          "locationName": "AP MECHANICAL LLC",
+          "address": {
+            "lineOne": "194 BRADY AVE",
+            "lineTwo": null,
+            "city": "HAWTHORNE",
+            "state": "NY",
+            "zip": "10532-2220",
+            "country": "USA",
+            "latitude": 41.099781,
+            "longitude": -73.794044
+          }
+        },
+        "contactDesignation": "CONSIGNEE",
+        "timezone": null,
+        "type": "DELIVERY"
+      },
+      "note": null,
+      "status": {
+        "id": "c3ab011a-0c21-4531-881e-e8342a821c66",
+        "code": "DPU",
+        "name": "Out for Pickup"
+      },
+      "attachments": [
+        {
+          "id": "6c31d260-ccaf-41d1-87fa-78b17e8ae62a",
+          "mimeType": "application/pdf",
+          "documentType": "SHIPMENT_BOL",
+          "sizeBytes": 74119,
+          "fileName": "HAWB23710207.pdf",
+          "signedUrl": "https://example.test/HAWB23710207.pdf"
+        }
+      ],
+      "organization": {
+        "name": "Regional Freight Systems-EWR",
+        "timezone": "America/New_York"
+      },
+      "invoice": null,
+      "invoices": [],
+      "summaryInvoices": [],
+      "designationType": "DIRECT_DELIVERY",
+      "invoicedAt": null,
+      "milestoneEvents": [
+        {
+          "name": "SHIPMENT_CREATED",
+          "createdAt": "2026-12-07T23:44:07.144Z",
+          "timezone": "UTC",
+          "timestamp": "2026-12-07T23:44:07.126Z"
+        },
+        {
+          "name": "BOL_ATTACHED",
+          "createdAt": "2026-12-07T23:44:07.990Z",
+          "timezone": "UTC",
+          "timestamp": "2026-12-07T23:44:08.087Z"
+        },
+        {
+          "name": "SCHEDULED",
+          "createdAt": "2026-12-08T13:40:20.035Z",
+          "timezone": "UTC",
+          "timestamp": "2026-12-08T13:40:20.190Z"
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "c3ab011a-0c21-4531-881e-e8342a821c66",
+          "code": "DPU",
+          "name": "Out for Pickup",
+          "updatedAt": "2026-12-08T13:40:20.035Z"
+        },
+        {
+          "id": "97d637a8-4002-41f7-a680-6c9b52d58a8a",
+          "code": "PEN",
+          "name": "Pending",
+          "updatedAt": "2026-12-07T23:44:07.144Z"
+        }
+      ],
+      "podName": null,
+      "charges": []
+    }
+  }
+}

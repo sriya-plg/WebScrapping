@@ -209,3 +209,25 @@ async def test_base_carrier_runs_shared_login_before_scrape_chunk(tmp_path):
     assert session.filled_values["#email"] == "portal@calix.com"
     assert session.filled_values["#password"] == "MyPortalSecret"
     assert batch_res.outcomes["PRO1"] == "found"
+
+
+@pytest.mark.asyncio
+async def test_ensure_logged_in_skips_when_already_authenticated_via_storage_state():
+    session = LoginTestSession(
+        visible_selectors={'input[placeholder*="Search" i]'},
+    )
+    ran = await ensure_logged_in(
+        session,
+        carrier_code="NGT",
+        user_name="portal@calix.com",
+        password=SecretStr("MyPortalSecret"),
+        login_config=LoginConfig(
+            username_selector="#email",
+            password_selector="#password",
+            submit_selector='button[type="submit"]',
+            success_selector='input[placeholder*="Search" i]',
+        ),
+        input_selector='input[placeholder*="Search" i]',
+    )
+    assert ran is False
+    assert session.clicks == 0

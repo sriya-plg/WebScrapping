@@ -1,7 +1,6 @@
 """Self-contained Estes carrier scraper and TMS mapper."""
 from __future__ import annotations
 
-import logging
 import re
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -15,18 +14,14 @@ from app.carriers.shared.browser_actions import (
     fill_gradual,
     fill_multiline_instant,
     resolve_tracking_controls,
-    response_url_without_query,
     verify_tracking_input,
     wait_before_submit,
 )
 from app.carriers.shared.parsing import clean_pro, get_path, path_values
 from app.exceptions import ChallengeError
 from app.observability.tracing import traced_step
-from app.logging_setup import log
 from app.models import CaptureOutcome, ScrapeBatchResult, TrackingJob, TrackingResult
 from app.tms.payload import ActivityContext, CarrierActivityPayload
-
-logger = logging.getLogger(__name__)
 
 
 class EstesCarrier(BaseCarrier):
@@ -178,23 +173,7 @@ class EstesCarrier(BaseCarrier):
 
             if not matches:
                 not_found = await check_not_found_markers(session, cfg.not_found_markers)
-                if not_found:
-                    log(
-                        logger,
-                        logging.WARNING,
-                        "carrier site reports tracking not found",
-                        pros=list(keys.values()),
-                        detail=not_found[:200],
-                    )
-                else:
-                    log(
-                        logger,
-                        logging.WARNING,
-                        "no tracking JSON matched pattern",
-                        pattern=cfg.response_url_pattern,
-                        captured_json_urls=[response_url_without_query(r.url) for r in responses[:12]],
-                        captured_count=len(responses),
-                    )
+                if not not_found:
                     raise TimeoutError("no tracking JSON response matched the configured URL pattern")
             step11.set_info(matched_count=len(matches), total_responses=len(responses))
 
@@ -204,8 +183,15 @@ class EstesCarrier(BaseCarrier):
             extra={"matches": len(matches), "pros": list(keys.values())},
         ):
             for response in matches:
+                matched_for_resp: list[str] = []
                 for normalized in self._matched_pro_keys(response, keys):
-                    self.record_pro_response(keys[normalized], response.json, result)
+                    pro = keys[normalized]
+                    self.record_pro_response(pro, response.json, result)
+                    matched_for_resp.append(pro)
+                self.record_api_response(
+                    response,
+                    ",".join(matched_for_resp) or ",".join(keys.values()),
+                )
 
     def parse_response(self, raw: Any, job: TrackingJob) -> TrackingResult:
         return parse_estes_response(raw, job)

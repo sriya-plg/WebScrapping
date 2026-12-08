@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 import re
 from typing import Any
 
@@ -15,7 +14,6 @@ from app.carriers.shared.browser_actions import (
     fill_gradual,
     fill_multiline_instant,
     resolve_tracking_controls,
-    response_url_without_query,
     verify_tracking_input,
     wait_before_submit,
 )
@@ -23,11 +21,8 @@ from app.carriers.shared.parsing import clean_pro, path_values_any, pro_digits
 from app.carriers.shared.recaptcha import handle_recaptcha
 from app.exceptions import ChallengeError
 from app.observability.tracing import traced_step
-from app.logging_setup import log
 from app.models import CaptureOutcome, ScrapeBatchResult, TrackingJob, TrackingResult
 from app.tms.payload import ActivityContext, CarrierActivityPayload
-
-logger = logging.getLogger(__name__)
 
 _SAIA_ITEM_PRO_PATH = "proNumber|referenceNumbers.proNumber"
 _SAIA_SINGLE_OBJECT_KEYS = ("referenceNumbers", "shipment", "proNumber", "shipmentInformation", "history")
@@ -102,22 +97,8 @@ class SaiaCarrier(BaseCarrier):
         if not raw:
             for pro in keys.values():
                 self.record_pro_response(pro, raw, result)
-            log(
-                logger,
-                logging.WARNING,
-                "single batch API returned empty list",
-                pros=list(keys.values()),
-                chunk_size=len(keys),
-            )
             return True
 
-        log(
-            logger,
-            logging.WARNING,
-            "single batch API had no PRO keys matching this chunk",
-            item_count=len(raw),
-            pros=list(keys.values())[:5],
-        )
         return False
 
     async def _collect_full_details(
@@ -152,17 +133,10 @@ class SaiaCarrier(BaseCarrier):
                     until=lambda rs: any(detail_rx.search(r.url) and r.status == 200 for r in rs),
                 )
                 details = [r for r in got if detail_rx.search(r.url) and r.status == 200 and r.json]
-                if not details:
-                    log(
-                        logger,
-                        logging.WARNING,
-                        "no full-details response after click",
-                        pro=pro,
-                        selector=selector,
-                    )
-                else:
+                if details:
                     one = {normalized: pro}
                     for resp in details:
+                        self.record_api_response(resp, pro)
                         if self._assign_batch_response(
                             resp, one, result, mark_unmatched_not_found=False
                         ):
@@ -171,15 +145,8 @@ class SaiaCarrier(BaseCarrier):
                         resp_pros = [self.normalize_pro(v) for v in path_values_any(resp.json, _SAIA_ITEM_PRO_PATH)]
                         if not resp_pros:
                             self.record_pro_response(pro, resp.json, result)
-            except Exception as exc:
-                log(
-                    logger,
-                    logging.WARNING,
-                    "full-details capture failed",
-                    pro=pro,
-                    error=type(exc).__name__,
-                    detail=str(exc)[:200],
-                )
+            except Exception:
+                pass
 
             try:
                 if cfg.detail_back_selector and await session.is_visible(cfg.detail_back_selector):
@@ -278,23 +245,7 @@ class SaiaCarrier(BaseCarrier):
 
             if not matches:
                 not_found = await check_not_found_markers(session, _DEFAULT_NOT_FOUND_MARKERS)
-                if not_found:
-                    log(
-                        logger,
-                        logging.WARNING,
-                        "carrier site reports tracking not found",
-                        pros=list(keys.values()),
-                        detail=not_found[:200],
-                    )
-                else:
-                    log(
-                        logger,
-                        logging.WARNING,
-                        "no tracking JSON matched pattern",
-                        pattern=cfg.response_url_pattern,
-                        captured_json_urls=[response_url_without_query(r.url) for r in responses[:12]],
-                        captured_count=len(responses),
-                    )
+                if not not_found:
                     raise TimeoutError("no tracking JSON response matched the configured URL pattern")
             step11.set_info(matched_count=len(matches), total_responses=len(responses))
 
@@ -310,10 +261,12 @@ class SaiaCarrier(BaseCarrier):
                     result,
                     mark_unmatched_not_found=not is_detail(response),
                 ):
+                    self.record_api_response(response, ",".join(keys.values()))
                     continue
                 if len(keys) == 1:
                     only_pro = next(iter(keys.values()))
                     self.record_pro_response(only_pro, response.json, result)
+                    self.record_api_response(response, only_pro)
             await self._collect_full_details(session, keys, result)
 
     def parse_response(self, raw: Any, job: TrackingJob) -> TrackingResult:

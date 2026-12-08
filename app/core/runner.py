@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import logging
-import os
 import time
 import uuid
 
@@ -12,27 +10,22 @@ from app.carriers.base import BaseCarrier
 from app.carriers.registry import CarrierRegistry, carrier_registry
 from app.core.intake import build_jobs
 from app.core.publisher import publish_batch
-from app.observability.crash_hooks import setup_asyncio_exception_handler
-from app.observability.env_report import log_environment_report
 from app.logging_setup import (
     carrier_var,
+    classify_failure,
     client_var,
-    log,
+    log_lifecycle,
+    log_scrape,
+    log_website,
     register_secret,
     run_file_logger,
     run_id_var,
 )
 from app.models import CarrierConfig
 
-logger = logging.getLogger(__name__)
-
 
 def _effective_headless(carrier: BaseCarrier) -> bool:
     return resolve_headless(carrier.browser_config.headless)
-
-
-def _scraper_debug_enabled() -> bool:
-    return os.environ.get("SCRAPER_DEBUG", "0").strip().lower() in ("1", "true", "yes")
 
 
 class Runner:
@@ -74,22 +67,8 @@ class Runner:
             run_id_var.set(run_id)
             with run_file_logger(run_id=run_id, logs_dir=self.sv.settings.logs_dir) as log_file:
                 self.last_log_file = log_file
-                logger.info("run started | run_id=%s log_file=%s", run_id, log_file)
-                try:
-                    setup_asyncio_exception_handler(asyncio.get_running_loop(), logger)
-                    scraper_debug = _scraper_debug_enabled()
-                    if scraper_debug or logger.isEnabledFor(logging.DEBUG):
-                        report_level = logging.INFO if scraper_debug else logging.DEBUG
-                        log_environment_report(
-                            self.sv.settings,
-                            self.registry,
-                            logger,
-                            level=report_level,
-                        )
-                except Exception as exc:
-                    logger.debug("optional diagnostics setup skipped: %s", type(exc).__name__)
+                log_lifecycle("RUN STARTED", dry_run=bool(self.sv.settings.dry_run))
                 result = await self._run_once(only, force, only_clients)
-                logger.info("run finished | run_id=%s log_file=%s", run_id, log_file)
                 return result
 
     async def _run_once(
@@ -98,10 +77,19 @@ class Runner:
         force: bool,
         only_clients: set[str] | None,
     ) -> dict:
-        started = time.time()
+        started_mono = time.monotonic()
         self.last_results = []
         summary: dict[str, dict] = {}
         debug_dir = self.sv.settings.debug_dir
+        run_totals = {
+            "found": 0,
+            "not_found": 0,
+            "failed": 0,
+            "not_attempted": 0,
+            "tms_submitted": 0,
+            "tms_failed": 0,
+            "tms_skipped": 0,
+        }
 
         def selected(config: CarrierConfig) -> bool:
             carrier = self.registry.create(config, debug_dir=debug_dir)
@@ -128,10 +116,11 @@ class Runner:
                     "failures": 1,
                     "error": "unsupported carrier",
                 }
-                logger.error(
-                    "no carrier plugin registered | bill_to=%s carrier_code=%s",
-                    config.bill_to,
-                    config.carrier_code,
+                log_website(
+                    carrier=config.carrier_code,
+                    url=config.tracking_url or "",
+                    status="FAILED",
+                    reason=f"no carrier plugin registered for bill_to={config.bill_to}",
                 )
                 return False
 
@@ -183,10 +172,11 @@ class Runner:
                     "failures": len(jobs),
                     "error": "unsupported carrier",
                 }
-                logger.error(
-                    "no carrier plugin registered | bill_to=%s carrier_code=%s",
-                    bill_to,
-                    code,
+                log_website(
+                    carrier=code,
+                    url=config.tracking_url or "",
+                    status="FAILED",
+                    reason=f"no carrier plugin registered for bill_to={bill_to}",
                 )
                 return
 
@@ -204,6 +194,7 @@ class Runner:
                     carrier.browser_config,
                     self.sv.settings.browser_state_dir,
                 )
+                carrier_started = time.monotonic()
                 try:
                     outcome = await carrier.track_batch(provider, jobs)
                     activity_stats = await publish_batch(
@@ -217,6 +208,23 @@ class Runner:
                     label_key = f"{carrier.client_name}/{carrier.code}"
                     found_n = sum(1 for value in outcome.outcomes.values() if value == "found")
                     not_found_n = sum(1 for value in outcome.outcomes.values() if value == "not_found")
+                    missing_n = sum(1 for value in outcome.outcomes.values() if value == "missing")
+                    err_n = sum(1 for value in outcome.outcomes.values() if value == "error")
+                    setup_failed = any(err.get("stage") == "setup" for err in outcome.errors)
+                    not_attempted_n = err_n if setup_failed else 0
+                    failed_n = (0 if setup_failed else err_n) + missing_n
+                    tms_posted_n = activity_stats.get("posted", 0)
+                    tms_failed_n = activity_stats.get("failed", 0)
+                    tms_skipped_n = activity_stats.get("skipped", 0)
+
+                    run_totals["found"] += found_n
+                    run_totals["not_found"] += not_found_n
+                    run_totals["failed"] += failed_n
+                    run_totals["not_attempted"] += not_attempted_n
+                    run_totals["tms_submitted"] += tms_posted_n
+                    run_totals["tms_failed"] += tms_failed_n
+                    run_totals["tms_skipped"] += tms_skipped_n
+
                     summary[label_key] = {
                         "requested": len(outcome.requested),
                         "received": len(outcome.received),
@@ -224,9 +232,10 @@ class Runner:
                         "not_found": not_found_n,
                         "missing": len(outcome.missing),
                         "errors": len(outcome.errors),
-                        "activity_posted": activity_stats.get("posted", 0),
-                        "activity_skipped": activity_stats.get("skipped", 0),
-                        "activity_failed": activity_stats.get("failed", 0),
+                        "not_attempted": not_attempted_n,
+                        "activity_posted": tms_posted_n,
+                        "activity_skipped": tms_skipped_n,
+                        "activity_failed": tms_failed_n,
                     }
                     self.last_results.append(
                         {
@@ -236,22 +245,20 @@ class Runner:
                             "result": outcome,
                         }
                     )
-                    log(
-                        logger,
-                        logging.INFO,
-                        "carrier batch complete",
+                    log_lifecycle(
+                        "CARRIER COMPLETED",
+                        carrier=carrier.code,
                         client=carrier.client_name,
-                        carrier_code=carrier.code,
                         bill_to=bill_to,
                         requested=len(outcome.requested),
-                        received=len(outcome.received),
                         found=found_n,
                         not_found=not_found_n,
-                        missing=len(outcome.missing),
-                        failures=len(outcome.errors),
-                        activity_posted=activity_stats.get("posted", 0),
-                        activity_failed=activity_stats.get("failed", 0),
-                        first_error=outcome.first_error or "",
+                        failed=failed_n,
+                        not_attempted=not_attempted_n,
+                        tms_posted=tms_posted_n,
+                        tms_failed=tms_failed_n,
+                        tms_skipped=tms_skipped_n,
+                        duration_ms=round((time.monotonic() - carrier_started) * 1000, 1),
                     )
                     if outcome.error_type == "ChallengeError" or any(
                         err.get("type") == "ChallengeError" for err in outcome.errors
@@ -276,12 +283,8 @@ class Runner:
                 finally:
                     try:
                         await provider.close()
-                    except Exception as exc:
-                        logger.warning(
-                            "browser provider close failed | carrier=%s error=%s",
-                            code,
-                            type(exc).__name__,
-                        )
+                    except Exception:
+                        pass
 
         async def run_group_safe(key: tuple[int, str], jobs: list) -> None:
             bill_to, code = key
@@ -289,36 +292,37 @@ class Runner:
                 await scrape_group(key, jobs)
             except Exception as exc:
                 summary[f"{bill_to}/{code}"] = {"failures": 1, "error": type(exc).__name__}
-                logger.exception(
-                    "carrier batch failed | bill_to=%s carrier_code=%s",
-                    bill_to,
-                    code,
+                run_totals["failed"] += len(jobs)
+                log_scrape(
+                    carrier=code,
+                    pro=",".join(j.search_value for j in jobs),
+                    housebill=",".join(str(j.shipment.housebill or "") for j in jobs),
+                    outcome="ERROR",
+                    count=len(jobs),
+                    failure_kind=classify_failure(exc),
+                    reason=f"carrier batch failed ({type(exc).__name__}: {exc})",
                 )
 
-        if not groups:
-            log(
-                logger,
-                logging.INFO,
-                "no pending shipments to scrape",
-                run_id=run_id_var.get(),
-                carriers_fetched=carriers_fetched,
-            )
-        elif effective_limit == 1:
+        if groups and effective_limit == 1:
             for key, jobs in groups.items():
                 await run_group_safe(key, jobs)
-        else:
+        elif groups:
             await asyncio.gather(*(run_group_safe(key, jobs) for key, jobs in groups.items()))
 
-        jobs_built = sum(len(j) for j in groups.values())
-        log(
-            logger,
-            logging.INFO,
-            "run complete",
-            run_id=run_id_var.get(),
-            seconds=round(time.time() - started, 1),
-            carriers_fetched=carriers_fetched,
+        client_var.set("-")
+        carrier_var.set("-")
+        jobs_total = sum(len(j) for j in groups.values())
+        log_lifecycle(
+            "RUN SUMMARY",
             carriers_processed=active_groups,
-            jobs_built=jobs_built,
-            summary=summary,
+            shipments_total=jobs_total,
+            found=run_totals["found"],
+            not_found=run_totals["not_found"],
+            failed=run_totals["failed"],
+            not_attempted=run_totals["not_attempted"],
+            tms_submitted=run_totals["tms_submitted"],
+            tms_failed=run_totals["tms_failed"],
+            tms_skipped=run_totals["tms_skipped"],
+            duration_ms=round((time.monotonic() - started_mono) * 1000, 1),
         )
         return {**summary, "scrape_results": self.last_results}

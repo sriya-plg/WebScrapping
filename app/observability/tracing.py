@@ -46,7 +46,7 @@ class traced_step:
             self.name = name or clean
             self.step_num = _NAME_TO_STEP.get(clean.lower(), 0)
         self.total = total
-        self.logger = log_obj or logger
+        self.logger = log_obj
         self.extra = dict(extra or {})
         self.extra.update(kwargs)
         self.ok_extra: dict[str, Any] = {}
@@ -72,24 +72,26 @@ class traced_step:
 
     def _enter(self) -> traced_step:
         self.t0 = time.monotonic()
-        detail = self._format_extra(self.extra)
-        self.logger.info("[STEP %d/%d] %s START%s", self.step_num, self.total, self.name, detail)
+        if self.logger is not None:
+            detail = self._format_extra(self.extra)
+            self.logger.info("[STEP %d/%d] %s START%s", self.step_num, self.total, self.name, detail)
         return self
 
     def _exit(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> bool:
         elapsed_ms = (time.monotonic() - self.t0) * 1000
         if exc_type is None:
-            combined = dict(self.extra)
-            combined.update(self.ok_extra)
-            detail = self._format_extra(combined)
-            self.logger.info(
-                "[STEP %d/%d] %s OK elapsed_ms=%.1f%s",
-                self.step_num,
-                self.total,
-                self.name,
-                elapsed_ms,
-                detail,
-            )
+            if self.logger is not None:
+                combined = dict(self.extra)
+                combined.update(self.ok_extra)
+                detail = self._format_extra(combined)
+                self.logger.info(
+                    "[STEP %d/%d] %s OK elapsed_ms=%.1f%s",
+                    self.step_num,
+                    self.total,
+                    self.name,
+                    elapsed_ms,
+                    detail,
+                )
             return False
 
         error_type = exc_type.__name__
@@ -97,16 +99,17 @@ class traced_step:
         setattr(exc_val, "failed_step", self.name)
         setattr(exc_val, "failed_step_num", self.step_num)
         setattr(exc_val, "elapsed_ms", elapsed_ms)
-        self.logger.error(
-            "[STEP %d/%d] %s FAILED elapsed_ms=%.1f error_type=%s error_message=%s",
-            self.step_num,
-            self.total,
-            self.name,
-            elapsed_ms,
-            error_type,
-            error_msg,
-            exc_info=(exc_type, exc_val, exc_tb),
-        )
+        if self.logger is not None:
+            self.logger.error(
+                "[STEP %d/%d] %s FAILED elapsed_ms=%.1f error_type=%s error_message=%s",
+                self.step_num,
+                self.total,
+                self.name,
+                elapsed_ms,
+                error_type,
+                error_msg,
+                exc_info=(exc_type, exc_val, exc_tb),
+            )
         return False
 
     def __enter__(self) -> traced_step:

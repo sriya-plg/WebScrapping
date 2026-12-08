@@ -22,9 +22,7 @@ from app.browser.session_utils import session_key
 from app.carriers.registry import carrier_registry
 from app.observability import (
     check_block_page,
-    log_environment_report,
     save_failure_artifacts,
-    setup_asyncio_exception_handler,
     traced_step,
 )
 from app.logging_setup import (
@@ -32,11 +30,10 @@ from app.logging_setup import (
     FlushFileHandler,
     carrier_var,
     client_var,
+    log_website,
     run_id_var,
 )
 from app.settings import load_settings
-
-logger = logging.getLogger("app.tools.diagnose")
 
 
 def setup_diagnose_logging(carrier: str, logs_dir: Path) -> Path:
@@ -68,18 +65,10 @@ async def run_diagnose(
     run_id_var.set(run_id)
 
     diag_dir = Path("logs/diagnostics")
-    log_file = setup_diagnose_logging(carrier_code, diag_dir)
-    logger.info("diagnose tool started | carrier=%s log_file=%s", carrier_code, log_file)
-
-    try:
-        setup_asyncio_exception_handler(asyncio.get_running_loop(), logger)
-    except Exception:
-        pass
+    setup_diagnose_logging(carrier_code, diag_dir)
 
     settings = load_settings()
     backend = make_backend(settings.backend)
-
-    log_environment_report(settings, carrier_registry, logger)
 
     config = None
     carrier = None
@@ -92,21 +81,19 @@ async def run_diagnose(
             debug_dir=settings.debug_dir,
         )
     except Exception as exc:
-        logger.error("could not load carrier configuration from backend: %s", type(exc).__name__)
+        print(f"could not load carrier configuration from backend: {type(exc).__name__}")
         await backend.close()
         return 1
 
     if carrier is None or config is None:
-        logger.error(
-            "carrier '%s' was not found in backend configurations or has no carrier plugin",
-            carrier_code,
+        print(
+            f"carrier '{carrier_code}' was not found in backend configurations or has no carrier plugin"
         )
         await backend.close()
         return 1
 
     client_var.set(carrier.client_name)
     carrier_var.set(carrier.code)
-    logger.info("resolved carrier plugin | client=%s carrier=%s", carrier.client_name, carrier.code)
 
     browser_cfg = carrier.browser_config
     if headed:
@@ -118,7 +105,12 @@ async def run_diagnose(
 
     tracking_url = url_override or config.tracking_url
     if not tracking_url:
-        logger.error("backend carrier configuration has no trackingUrl and no --url override provided")
+        log_website(
+            carrier=carrier.code,
+            url="",
+            status="FAILED",
+            reason="backend carrier configuration has no trackingUrl and no --url override provided",
+        )
         await backend.close()
         return 1
 
@@ -178,12 +170,33 @@ async def run_diagnose(
                     pass
                 block_reason = check_block_page(page_text, final_url, status_code, title)
                 if block_reason:
-                    logger.warning("block page marker detected: %s (url=%s, title=%s)", block_reason, final_url, title)
+                    log_website(
+                        carrier=carrier.code,
+                        url=tracking_url,
+                        final_url=final_url,
+                        http_status=status_code,
+                        status="FAILED",
+                        reason=f"challenge/block detected: {block_reason}",
+                    )
+                else:
+                    log_website(
+                        carrier=carrier.code,
+                        url=tracking_url,
+                        final_url=final_url,
+                        http_status=status_code,
+                        status="SUCCESS",
+                    )
 
             ms7 = (time.monotonic() - t7) * 1000
             step_results.append({"step": 7, "name": "navigate to tracking URL", "status": "PASS", "ms": ms7})
         except Exception as exc:
             ms7 = (time.monotonic() - t7) * 1000
+            log_website(
+                carrier=carrier.code,
+                url=tracking_url,
+                status="FAILED",
+                reason=f"{type(exc).__name__}: {exc}",
+            )
             first_failure = {
                 "step": 7,
                 "name": "navigate to tracking URL",
@@ -194,7 +207,7 @@ async def run_diagnose(
             raise
 
         if session and hasattr(session, "page"):
-            artifacts = await save_failure_artifacts(
+            await save_failure_artifacts(
                 session.page,
                 getattr(session, "context", None),
                 run_id=run_id,
@@ -202,7 +215,6 @@ async def run_diagnose(
                 step_name="step7_success",
                 diagnostics_dir=diag_dir,
             )
-            logger.info("diagnose artifacts saved: %s", artifacts)
     except Exception:
         if session and hasattr(session, "page"):
             try:
@@ -223,8 +235,8 @@ async def run_diagnose(
                 if session:
                     await session.close()
                 await provider.close()
-        except Exception as exc:
-            logger.warning("error closing provider: %s", exc)
+        except Exception:
+            pass
         await backend.close()
 
     print("\n================ DIAGNOSTIC STEP SUMMARY ================")
@@ -237,12 +249,10 @@ async def run_diagnose(
         print(f"Error: {first_failure['error']}\n")
         print(first_failure["traceback"])
         print("=========================================================\n")
-        logger.error("diagnose finished with FAILURE at step %s", first_failure["name"])
         return 1
 
     print("\nALL LIFECYCLE STEPS 1-7 PASSED SUCCESSFULLY.")
     print("=========================================================\n")
-    logger.info("diagnose finished successfully")
     return 0
 
 

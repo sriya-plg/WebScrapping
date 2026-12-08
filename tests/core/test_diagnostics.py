@@ -186,7 +186,7 @@ def test_log_environment_report_does_not_append_raw_dict(monkeypatch, tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_runner_run_once_info_skips_env_report_and_counts_empty_intake(monkeypatch, tmp_path, caplog):
+async def test_runner_run_once_empty_intake_emits_no_noise(monkeypatch, tmp_path, caplog):
     monkeypatch.delenv("SCRAPER_DEBUG", raising=False)
     monkeypatch.setattr(diagnostics, "get_chromium_executable_path", lambda: ("/mock/chromium", True))
 
@@ -221,26 +221,17 @@ async def test_runner_run_once_info_skips_env_report_and_counts_empty_intake(mon
 
     assert result["scrape_results"] == []
     assert "--- ENVIRONMENT REPORT ---" not in caplog.text
-    assert "--- END ENVIRONMENT REPORT ---" not in caplog.text
-    assert "env_report={" not in caplog.text
-    assert "no pending shipments to scrape" in caplog.text
-
-    complete_records = [r for r in caplog.records if r.getMessage() == "run complete"]
-    assert len(complete_records) == 1
-    fields = getattr(complete_records[0], "fields", {})
-    assert fields["carriers_fetched"] == 1
-    assert fields["carriers_processed"] == 0
-    assert fields["jobs_built"] == 0
+    assert "no pending shipments to scrape" not in caplog.text
+    assert [r.fields["event"] for r in caplog.records] == ["RUN STARTED", "RUN SUMMARY"]
 
     log_text = runner.last_log_file.read_text(encoding="utf-8")
+    assert "RUN STARTED" in log_text
+    assert "RUN SUMMARY" in log_text
     assert "--- ENVIRONMENT REPORT ---" not in log_text
-    assert "--- END ENVIRONMENT REPORT ---" not in log_text
-    assert "env_report={" not in log_text
-    assert "carriers_fetched=1" in log_text
 
 
 @pytest.mark.asyncio
-async def test_runner_run_once_emits_clean_env_report_when_debug_enabled(monkeypatch, tmp_path, caplog):
+async def test_runner_run_once_stays_clean_even_with_debug_env(monkeypatch, tmp_path, caplog):
     monkeypatch.setattr(diagnostics, "get_chromium_executable_path", lambda: ("/mock/chromium", True))
 
     class EmptyBackend:
@@ -258,24 +249,9 @@ async def test_runner_run_once_emits_clean_env_report_when_debug_enabled(monkeyp
     services = SimpleNamespace(settings=settings, backend=EmptyBackend(), queue=None, provider_factory=None)
     runner = Runner(services, carrier_registry)
 
-    # Case 1: SCRAPER_DEBUG=1 at INFO level
     monkeypatch.setenv("SCRAPER_DEBUG", "1")
-    caplog.clear()
-    with caplog.at_level(logging.INFO):
-        await runner.run_once(force=True)
-    assert "--- ENVIRONMENT REPORT ---" in caplog.text
-    assert "--- END ENVIRONMENT REPORT ---" in caplog.text
-    file_text = runner.last_log_file.read_text(encoding="utf-8")
-    assert "--- ENVIRONMENT REPORT ---" in file_text
-    assert "env_report={" not in file_text
-
-    # Case 2: Logger at DEBUG level without SCRAPER_DEBUG
-    monkeypatch.delenv("SCRAPER_DEBUG", raising=False)
     caplog.clear()
     with caplog.at_level(logging.DEBUG):
         await runner.run_once(force=True)
-    assert "--- ENVIRONMENT REPORT ---" in caplog.text
-    assert "--- END ENVIRONMENT REPORT ---" in caplog.text
-    file_text = runner.last_log_file.read_text(encoding="utf-8")
-    assert "--- ENVIRONMENT REPORT ---" in file_text
-    assert "env_report={" not in file_text
+    assert "--- ENVIRONMENT REPORT ---" not in caplog.text
+    assert [r.fields["event"] for r in caplog.records] == ["RUN STARTED", "RUN SUMMARY"]

@@ -2,14 +2,11 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 import os
 
 from app.browser.base import BrowserSession
 from app.browser.session_utils import resolve_headless
 from app.exceptions import ChallengeError
-
-logger = logging.getLogger(__name__)
 
 
 async def handle_recaptcha(
@@ -45,14 +42,12 @@ async def handle_recaptcha(
     except Exception:
         pass
 
-    logger.info("clicking reCAPTCHA checkbox for %s", carrier_code)
     try:
         if page is not None:
             await page.frame_locator(anchor_frame).locator(checkbox).click(timeout=5000)
         else:
             await session.click(checkbox, frame=anchor_frame)
-    except Exception as exc:
-        logger.warning("failed to click reCAPTCHA checkbox: %s", exc)
+    except Exception:
         return
 
     deadline = asyncio.get_running_loop().time() + 10.0
@@ -60,11 +55,9 @@ async def handle_recaptcha(
         try:
             if page is not None:
                 if await page.frame_locator(anchor_frame).locator(checked_selector).is_visible():
-                    logger.info("reCAPTCHA verified successfully for %s", carrier_code)
                     await asyncio.sleep(0.5)
                     return
             elif await session.is_visible(checked_selector, frame=anchor_frame):
-                logger.info("reCAPTCHA verified successfully for %s", carrier_code)
                 await asyncio.sleep(0.5)
                 return
 
@@ -95,11 +88,6 @@ async def handle_recaptcha(
                     "yes",
                 )
                 if assist_mode:
-                    logger.info(
-                        "reCAPTCHA challenge presented for %s; waiting up to %.1fs for human-assisted verification in browser...",
-                        carrier_code,
-                        assist_wait_s,
-                    )
                     assist_deadline = asyncio.get_running_loop().time() + assist_wait_s
                     while asyncio.get_running_loop().time() < assist_deadline:
                         await asyncio.sleep(0.5)
@@ -125,10 +113,6 @@ async def handle_recaptcha(
                             )
                             verified = bool(token)
                         if verified:
-                            logger.info(
-                                "reCAPTCHA challenge resolved via human assistance for %s; saving session state and resuming",
-                                carrier_code,
-                            )
                             await session.save_state()
                             await asyncio.sleep(0.5)
                             return
@@ -142,6 +126,6 @@ async def handle_recaptcha(
                 raise err
         except ChallengeError:
             raise
-        except Exception as loop_exc:
-            logger.debug("reCAPTCHA poll exception: %s", loop_exc)
+        except Exception:
+            pass
         await asyncio.sleep(0.4)

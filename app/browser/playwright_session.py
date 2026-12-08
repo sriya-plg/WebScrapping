@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 import os
 import random
 import time
@@ -15,8 +14,6 @@ from app.browser.base import (
     CapturedResponse,
 )
 from app.browser.discovery import DISCOVER_LOGIN_FORM_JS, DISCOVER_SEARCH_BOX_JS
-
-logger = logging.getLogger(__name__)
 
 
 def response_log_url(url: str) -> str:
@@ -188,44 +185,20 @@ class _PWSession(BrowserSession):
         tasks: list[asyncio.Task] = []
         last = [time.monotonic()]
         capture_started = time.monotonic()
-        counts = {"responses": 0, "json_responses": 0, "json_parse_errors": 0}
-        status_counts: dict[int, int] = {}
-        content_type_counts: dict[str, int] = {}
-        sample_urls: list[str] = []
-        stop_reason = "timeout"
-
         async def handle(resp):
-            counts["responses"] += 1
-            status_counts[resp.status] = status_counts.get(resp.status, 0) + 1
-            safe_url = response_log_url(resp.url)
-            if len(sample_urls) < 8 and safe_url not in sample_urls:
-                sample_urls.append(safe_url)
             content_type = (resp.headers.get("content-type") or "").lower()
-            content_type_key = content_type.split(";", 1)[0] or "(missing)"
-            content_type_counts[content_type_key] = content_type_counts.get(content_type_key, 0) + 1
-
-            request = getattr(resp, "request", None)
-            res_type = getattr(request, "resource_type", "") if request else ""
-            if res_type in ("xhr", "fetch") or "json" in content_type:
-                logger.info(
-                    "API response seen during wait: status=%s type=%s url=%s",
-                    resp.status,
-                    res_type or "xhr/fetch",
-                    safe_url,
-                )
-
             is_json = "json" in content_type or content_type.endswith("+json")
             if not is_json:
                 return
 
-            counts["json_responses"] += 1
             try:
                 data = await asyncio.wait_for(resp.json(), timeout=10.0)
             except Exception:
-                counts["json_parse_errors"] += 1
                 return
 
-            found.append(CapturedResponse(resp.url, resp.status, data))
+            req_method = (getattr(getattr(resp, "request", None), "method", "") or "GET").upper()
+            duration_ms = round((time.monotonic() - capture_started) * 1000, 1)
+            found.append(CapturedResponse(resp.url, resp.status, data, method=req_method, duration_ms=duration_ms))
             last[0] = time.monotonic()
 
         listener = lambda resp: tasks.append(asyncio.create_task(handle(resp)))
@@ -240,17 +213,11 @@ class _PWSession(BrowserSession):
 
                 if until and until(found):
                     await asyncio.sleep(settle_s)
-                    stop_reason = "condition_met"
                     break
                 if until is not None and found and quiet:
-                    stop_reason = "idle_after_response"
                     break
                 if until is None and found and quiet:
-                    stop_reason = "idle_after_response"
                     break
-        except Exception as exc:
-            stop_reason = f"action_error:{type(exc).__name__}"
-            raise
         finally:
             self.page.remove_listener("response", listener)
             if tasks:
@@ -259,19 +226,6 @@ class _PWSession(BrowserSession):
                     task.cancel()
                 if pending:
                     await asyncio.gather(*pending, return_exceptions=True)
-            logger.info(
-                "browser response capture summary duration_s=%.2f stop_reason=%s "
-                "responses=%s json_responses=%s json_parse_errors=%s statuses=%s "
-                "content_types=%s sample_urls=%s",
-                time.monotonic() - capture_started,
-                stop_reason,
-                counts["responses"],
-                counts["json_responses"],
-                counts["json_parse_errors"],
-                status_counts,
-                content_type_counts,
-                sample_urls,
-            )
 
         return found
 
@@ -305,5 +259,5 @@ class _PWSession(BrowserSession):
         finally:
             try:
                 await self.context.close()
-            except Exception as exc:
-                logger.warning("error closing browser context: %s", exc)
+            except Exception:
+                pass
