@@ -43,12 +43,20 @@ class ShipmentRef(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
+    bill_to: int | None = Field(default=None, alias="billTo")
     housebill: str
     pro_number: str = Field(alias="proNumber")
     vendor_id: str = Field(default="", alias="vendorId")
     carrier_code: str | None = Field(None, alias="carrierCode")
     service_level: str | None = Field(None, alias="serviceLevel")
     status: str | None = None
+
+    @field_validator("bill_to", mode="before")
+    @classmethod
+    def _coerce_shipment_bill_to(cls, value: Any) -> int | None:
+        if value in (None, ""):
+            return None
+        return int(value)
 
     @field_validator("housebill", mode="before")
     @classmethod

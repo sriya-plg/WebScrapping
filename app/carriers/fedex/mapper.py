@@ -5,6 +5,7 @@ import re
 from typing import Any
 
 from app.carriers.fedex.config import FEDEX_CONFIG
+from app.carriers.shared.bill_to import resolve_job_bill_to
 from app.carriers.shared.parsing import (
     compose_city_state as _compose_city_state,
     first_non_empty,
@@ -118,7 +119,7 @@ def parse_fedex_response(raw: Any, job: TrackingJob) -> TrackingResult:
             reference=job.search_value,
             ref_type="PRO",
             carrier_code=FEDEX_CONFIG.code,
-            bill_to=str(job.carrier.bill_to),
+            bill_to=str(resolve_job_bill_to(job)),
             status="UNKNOWN",
             delivered=False,
             raw=root,
@@ -209,7 +210,7 @@ def parse_fedex_response(raw: Any, job: TrackingJob) -> TrackingResult:
         reference=reference,
         ref_type="PRO",
         carrier_code=FEDEX_CONFIG.code,
-        bill_to=str(job.carrier.bill_to),
+        bill_to=str(resolve_job_bill_to(job)),
         status=status,
         raw_status=raw_status,
         delivered=status == "DELIVERED",

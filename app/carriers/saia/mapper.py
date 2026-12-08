@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.carriers.saia.config import SAIA_CONFIG
+from app.carriers.shared.bill_to import resolve_job_bill_to
 from app.carriers.shared.parsing import (
     compose_city_state as _compose_city_state,
     compose_date_time as _compose_date_time,
@@ -170,7 +171,7 @@ def parse_saia_response(raw: Any, job: TrackingJob) -> TrackingResult:
         reference=reference,
         ref_type="PRO",
         carrier_code=SAIA_CONFIG.code,
-        bill_to=str(job.carrier.bill_to),
+        bill_to=str(resolve_job_bill_to(job)),
         status=status,
         raw_status=str(raw_status) if raw_status else None,
         delivered=status == "DELIVERED",
