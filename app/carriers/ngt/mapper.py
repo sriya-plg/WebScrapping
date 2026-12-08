@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.carriers.ngt.config import NGT_CONFIG
+from app.carriers.shared.bill_to import resolve_job_bill_to
 from app.carriers.shared.parsing import (
     compose_city_state,
     first_non_empty,
@@ -128,7 +129,7 @@ def parse_ngt_response(raw: Any, job: TrackingJob) -> TrackingResult:
             reference=job.search_value,
             ref_type="PRO",
             carrier_code=NGT_CONFIG.code,
-            bill_to=str(job.carrier.bill_to),
+            bill_to=str(resolve_job_bill_to(job)),
             status="UNKNOWN",
             delivered=False,
             raw=root,
@@ -174,7 +175,7 @@ def parse_ngt_response(raw: Any, job: TrackingJob) -> TrackingResult:
         reference=reference,
         ref_type="PRO",
         carrier_code=NGT_CONFIG.code,
-        bill_to=str(job.carrier.bill_to),
+        bill_to=str(resolve_job_bill_to(job)),
         status=status,
         raw_status=str(raw_status) if raw_status else None,
         delivered=status == "DELIVERED",

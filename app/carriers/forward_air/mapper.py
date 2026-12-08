@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.carriers.forward_air.config import FORWARD_AIR_CONFIG
+from app.carriers.shared.bill_to import resolve_job_bill_to
 from app.carriers.shared.parsing import (
     first_non_empty,
     iso_offset_label,
@@ -97,7 +98,7 @@ def parse_forward_air_response(raw: Any, job: TrackingJob) -> TrackingResult:
         reference=reference,
         ref_type="PRO",
         carrier_code=FORWARD_AIR_CONFIG.code,
-        bill_to=str(job.carrier.bill_to),
+        bill_to=str(resolve_job_bill_to(job)),
         status=status,
         raw_status=str(raw_status) if raw_status else None,
         delivered=status == "DELIVERED",

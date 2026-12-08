@@ -8,7 +8,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models import JobContext, TrackingEvent, TrackingJob, TrackingResult
+from app.carriers.shared.bill_to import resolve_job_bill_to
+from app.models import TrackingEvent, TrackingJob, TrackingResult
 
 # Internal scrape outcomes mapped to backend mlStatus ids.
 SCRAPE_OK = "ok"
@@ -268,12 +269,7 @@ def build_activity_payload(
     include_airport_code: bool = False,
 ) -> CarrierActivityPayload:
     """Build a validated CarrierActivityPayload while enforcing all TMS identity invariants."""
-    job_ctx = JobContext.from_carrier_config(job.carrier)
-    bill_to: int | str = job_ctx.bill_to
-    try:
-        bill_to = int(job_ctx.bill_to)
-    except (TypeError, ValueError):
-        pass
+    bill_to: int | str = resolve_job_bill_to(job)
 
     pod_name, raw_pod_dt = _resolve_pod(result, source_only=pod_datetime_source_only)
     if preserve_pod_datetime:

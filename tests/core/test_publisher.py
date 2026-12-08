@@ -151,3 +151,54 @@ def test_publish_batch_skips_or_posts_errors_and_handles_rejection(caplog):
     stats_rej = asyncio.run(publish_batch(PostErrSettings(), backend_reject, carrier, jobs, "r3", outcome))
     assert stats_rej["posted"] == 0
     assert stats_rej["failed"] == 1
+
+
+def test_shared_bill_to_resolver_handles_bill_to_zero_and_mixed_shipments():
+    from app.carriers.fedex.mapper import build_fedex_activity, parse_fedex_response
+    from app.carriers.shared import resolve_job_bill_to
+
+    fedex_cfg = CarrierConfig(
+        id=10,
+        carrierName="FedEx",
+        carrierCode="FEDEX",
+        trackingUrl="https://www.fedex.com/en-us/home.html",
+        billTo=0,
+        customerName=None,
+        isActive=True,
+    )
+    ship_a = ShipmentRef.model_validate(
+        {"billTo": 134034, "housebill": 23674684, "proNumber": "877262067989", "carrierCode": "FEDEX"}
+    )
+    ship_b = ShipmentRef.model_validate(
+        {"billTo": 998877, "housebill": 23674685, "proNumber": "877262067990", "carrierCode": "FEDEX"}
+    )
+    ship_none = ShipmentRef.model_validate(
+        {"housebill": 23674686, "proNumber": "877262067991", "carrierCode": "SAI001"}
+    )
+
+    job_a = TrackingJob(carrier=fedex_cfg, shipment=ship_a, search_by="proNumber", search_value="877262067989")
+    job_b = TrackingJob(carrier=fedex_cfg, shipment=ship_b, search_by="proNumber", search_value="877262067990")
+    job_fallback = TrackingJob(carrier=_job("H1", "p1").carrier, shipment=ship_none, search_by="proNumber", search_value="p1")
+
+    assert resolve_job_bill_to(job_a) == 134034
+    assert resolve_job_bill_to(job_b) == 998877
+    assert resolve_job_bill_to(job_fallback) == 134034
+
+    start = datetime(2026, 12, 8, 17, 0, 0, tzinfo=timezone.utc)
+    ctx = ActivityContext(outcome="found", ml_start=start, ml_end=start, ml_status=3, ml_log="ok")
+
+    res_a = parse_fedex_response({"output": {"packages": [{"trackingNbr": "877262067989", "keyStatus": "Delivered", "delivered": True}]}}, job_a)
+    res_b = parse_fedex_response({"output": {"packages": [{"trackingNbr": "877262067990", "keyStatus": "In Transit", "inTransit": True}]}}, job_b)
+    assert res_a.bill_to == "134034"
+    assert res_b.bill_to == "998877"
+
+    payload_a = build_fedex_activity(job_a, res_a, ctx).to_wire_dict()
+    payload_b = build_fedex_activity(job_b, res_b, ctx).to_wire_dict()
+    assert payload_a["billTo"] == 134034
+    assert payload_b["billTo"] == 998877
+
+    # Also works identically for any other carrier (e.g. SAIA) configured with billTo=0.
+    saia_zero_cfg = _job("H3", "33333333333").carrier.model_copy(update={"bill_to": 0})
+    saia_job = TrackingJob(carrier=saia_zero_cfg, shipment=ship_a, search_by="proNumber", search_value="877262067989")
+    saia_payload = build_activity_payload(saia_job, None, ctx).to_wire_dict()
+    assert saia_payload["billTo"] == 134034
