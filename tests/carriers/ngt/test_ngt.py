@@ -46,12 +46,86 @@ class NgtMockSession(MockSession):
 
 
 def test_registry_resolves_ngt_aliases():
-    for code in ("NGT", "NGT0", "NGT0-BTM"):
-        cfg = CarrierConfig(id=7, carrierName="NGT0", carrierCode=code, billTo=None, isActive=True)
+    for code in ("NGT", "NGT0", "NGT0-BTM", "NGT2", "NGTLH"):
+        cfg = CarrierConfig(id=7, carrierName=code, carrierCode=code, billTo=None, isActive=True)
         assert cfg.bill_to == 0
         carrier = carrier_registry.create(cfg)
         assert isinstance(carrier, NgtCarrier)
         assert carrier.code == "NGT"
+
+
+@pytest.mark.asyncio
+async def test_ngt_multiple_codes_share_scraper_and_preserve_tms_carrier_code(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from app.backend.client import ActivityPostResult
+    from app.core.runner import Runner
+    from app.settings import AppSettings
+
+    configs = [
+        make_carrier_config(carrier_code="NGT0", bill_to=134034, tracking_url="https://customer.cudacartagetms.com/login", processing_frequency=1439),
+        make_carrier_config(carrier_code="NGT2", bill_to=134034, tracking_url="https://customer.cudacartagetms.com/login", processing_frequency=1439),
+        make_carrier_config(carrier_code="NGTLH", bill_to=134034, tracking_url="https://customer.cudacartagetms.com/login", processing_frequency=1439),
+    ]
+
+    class MultiCodeBackend:
+        def __init__(self):
+            self.posted: list[dict] = []
+
+        async def get_carrier_configs(self):
+            return configs
+
+        async def get_shipments(self, bill_to, carrier_code):
+            return [
+                ShipmentRef(housebill=f"HB-{carrier_code}", proNumber=f"REF-{carrier_code}", vendorId=carrier_code)
+            ]
+
+        async def add_carrier_activity(self, payload):
+            self.posted.append(payload)
+            return ActivityPostResult(ok=True, status_code=200, body={"isSuccess": True})
+
+    async def fake_scrape_chunk(self, session, chunk, result):
+        job = chunk[0]
+        self.record_pro_response(job.search_value, FIXTURE, result)
+
+    async def noop_open(self, session, tracking_url, secrets):
+        return None
+
+    monkeypatch.setattr(NgtCarrier, "_open_tracking_page", noop_open)
+    monkeypatch.setattr(NgtCarrier, "scrape_chunk", fake_scrape_chunk)
+
+    settings = AppSettings(
+        logs_dir=str(tmp_path / "logs"),
+        debug_dir=str(tmp_path / "debug"),
+        browser_state_dir=str(tmp_path / "browser"),
+    )
+    backend = MultiCodeBackend()
+    services = SimpleNamespace(
+        settings=settings,
+        backend=backend,
+        queue=None,
+        provider_factory=lambda _cfg, _state_dir: MockProvider(MockSession()),
+    )
+    runner = Runner(services, carrier_registry)
+
+    result = await runner.run_once(force=True)
+    assert {p["carrierCode"] for p in backend.posted} == {"NGT0", "NGT2", "NGTLH"}
+    assert "Calix/NGT0" in result
+    assert "Calix/NGT2" in result
+    assert "Calix/NGTLH" in result
+
+    # Filtering by a specific backend code (e.g. NGT2) runs only NGT2 without triggering NGT0 or NGTLH.
+    backend.posted.clear()
+    await runner.run_once(only={"NGT2"}, force=True)
+    assert [p["carrierCode"] for p in backend.posted] == ["NGT2"]
+
+    # Frequency gate is independent per backend carrierCode (NGT0/NGT2/NGTLH).
+    runner._last_run.clear()
+    backend.posted.clear()
+    await runner.run_once(only={"NGT0"})
+    assert [p["carrierCode"] for p in backend.posted] == ["NGT0"]
+    assert runner._due(configs[0], NgtCarrier(runtime_config=configs[0]), force=False) is False
+    assert runner._due(configs[1], NgtCarrier(runtime_config=configs[1]), force=False) is True
+    assert runner._due(configs[2], NgtCarrier(runtime_config=configs[2]), force=False) is True
 
 
 @pytest.mark.asyncio

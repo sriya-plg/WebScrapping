@@ -42,7 +42,7 @@ class NgtConfig(CarrierDefinition):
 NGT_CONFIG = NgtConfig(
     code="NGT",
     name="NGT (Cuda Cartage TMS)",
-    aliases=("NGT0", "NGT0-BTM"),
+    aliases=("NGT0", "NGT0-BTM", "NGT2", "NGTLH"),
     browser=BrowserConfig(engine="playwright_stealth", headless=False, channel="chrome"),
     limits=CarrierLimits(retries=2, max_concurrency=1, min_delay_s=2.0, max_delay_s=5.0),
     batch_size=1,

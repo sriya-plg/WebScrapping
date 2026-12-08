@@ -51,8 +51,10 @@ class Runner:
         frequency = float(config.processing_frequency or 0)
         if frequency <= 0:
             return True
-        key = (carrier.client_name, carrier.code, int(config.bill_to))
-        last = self._last_run.get(key)
+        cfg_key = (carrier.client_name, config.carrier_code.upper(), int(config.bill_to))
+        last = self._last_run.get(cfg_key)
+        if last is None:
+            last = self._last_run.get((carrier.client_name, carrier.code, int(config.bill_to)))
         # Backend processingFrequency is interpreted in minutes (e.g. 1439 ~= daily).
         return last is None or time.time() - last >= frequency * 60
 
@@ -97,7 +99,6 @@ class Runner:
                 identifiers = {config.carrier_code.upper()}
                 if carrier is not None:
                     identifiers.add(carrier.code.upper())
-                    identifiers.update(alias.upper() for alias in carrier.aliases)
                 if not identifiers.intersection(only):
                     return False
 
@@ -125,7 +126,7 @@ class Runner:
                 return False
 
             if not self._due(config, carrier, force):
-                summary[f"{carrier.client_name}/{carrier.code}"] = {
+                summary[f"{carrier.client_name}/{config.carrier_code}"] = {
                     "requested": 0,
                     "skipped_not_due": 1,
                 }
@@ -138,7 +139,9 @@ class Runner:
             empty_groups.add((int(config.bill_to), config.carrier_code))
             carrier = self.registry.create(config, debug_dir=debug_dir)
             if carrier is not None:
-                self._last_run[(carrier.client_name, carrier.code, int(config.bill_to))] = time.time()
+                self._last_run[
+                    (carrier.client_name, config.carrier_code.upper(), int(config.bill_to))
+                ] = time.time()
 
         grouped = await build_jobs(self.sv.backend, include_config=selected, on_empty=intake_empty)
         groups: dict[tuple[int, str], list] = {}
@@ -205,7 +208,7 @@ class Runner:
                         run_id_var.get() or "",
                         outcome,
                     )
-                    label_key = f"{carrier.client_name}/{carrier.code}"
+                    label_key = f"{carrier.client_name}/{config.carrier_code}"
                     found_n = sum(1 for value in outcome.outcomes.values() if value == "found")
                     not_found_n = sum(1 for value in outcome.outcomes.values() if value == "not_found")
                     missing_n = sum(1 for value in outcome.outcomes.values() if value == "missing")
@@ -248,6 +251,7 @@ class Runner:
                     log_lifecycle(
                         "CARRIER COMPLETED",
                         carrier=carrier.code,
+                        carrier_code=config.carrier_code,
                         client=carrier.client_name,
                         bill_to=bill_to,
                         requested=len(outcome.requested),
@@ -279,7 +283,9 @@ class Runner:
                             carrier.tracking_url or config.tracking_url,
                         )
                     if not outcome.error_type:
-                        self._last_run[(carrier.client_name, carrier.code, int(bill_to))] = time.time()
+                        self._last_run[
+                            (carrier.client_name, config.carrier_code.upper(), int(bill_to))
+                        ] = time.time()
                 finally:
                     try:
                         await provider.close()
