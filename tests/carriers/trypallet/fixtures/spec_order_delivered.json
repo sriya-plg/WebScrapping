@@ -1,0 +1,230 @@
+{
+  "order": {
+    "uuid": "cb52cf27-2999-4aa7-80fb-f1c0036e883f",
+    "name": "1559870",
+    "createdAt": "2026-11-25T22:49:32.943Z",
+    "updatedAt": "2026-11-30T19:46:12.366Z",
+    "status": "FINALIZED",
+    "detailedStatus": "Charges Finalized",
+    "detailedStatusV2": "CHARGES_FINALIZED",
+    "receivedDate": null,
+    "pickedDate": null,
+    "dateMarkedOnHand": null,
+    "dateMarkedReceivedAtOrigin": null,
+    "dateMarkedLoaded": null,
+    "cancelled": null,
+    "refusedDate": null,
+    "refusedBy": null,
+    "refusedReason": null,
+    "refusedReasonCode": null,
+    "isOnHand": false,
+    "onHold": false,
+    "osd": null,
+    "hasDamage": false,
+    "hasShortage": false,
+    "hasDriverPod": false,
+    "notes": "",
+    "externalNotes": null,
+    "refNumbers": [
+      "REF 0189933516"
+    ],
+    "secondaryRefNumber": "REF 0189933516",
+    "tertiaryRefNumber": "SHP FXM0483840",
+    "ediReceivedScac": null,
+    "ediServiceLevelCode": null,
+    "pieceCount": null,
+    "pieceCountFromPackages": 1,
+    "weight": 256,
+    "dimWeight": 0,
+    "totalSkids": 1,
+    "source": "DOCUMENT_SCANNING",
+    "orderSegmentType": "CARTAGE",
+    "fulfillmentType": "MULTI_TRIP",
+    "service": {
+      "uuid": "65542695-c7c5-422e-85e3-8bff4bf3e2c5",
+      "name": "delivery"
+    },
+    "vehicleType": null,
+    "company": {
+      "uuid": "6ddf831b-bae2-48b3-b278-211f5fd17a18",
+      "name": "SPECIAL SERVICE FREIGHT CO. OF THE CAROLINAS, INC",
+      "timeZone": "America/New_York",
+      "standardCarrierAlphaCode": "SSFH",
+      "alternateStandardCarrierAlphaCode": "SSFC"
+    },
+    "contact": {
+      "uuid": "00c604a2-4a6c-4603-a7bd-12487f5e3810",
+      "displayName": "PEGASUS LOGISTICS GROUP"
+    },
+    "standardOrderFields": {
+      "hawb": "3049401",
+      "houseAirwayBillOfLadingNumber": null,
+      "shipperBillOfLadingNumber": "3049401",
+      "masterAirwayBillOfLadingNumber": "97907371",
+      "purchaseOrderNumber": "4502264520",
+      "weightUnits": "POUNDS",
+      "measurementUnits": "INCHES"
+    },
+    "shipments": [
+      {
+        "uuid": "a79b3bd8-4847-4a47-9985-538a058f214a",
+        "name": "1559870-SHIP-1",
+        "status": "FINALIZED",
+        "shipmentType": "REGULAR",
+        "dateMarkedOfd": null,
+        "dateMarkedFinalized": "2026-11-30T19:45:56.437Z",
+        "hasSignedPOD": true,
+        "airline": null,
+        "destinationAirport": null,
+        "shipperAddress": null,
+        "consigneeAddress": {
+          "name": "CONSIGNEE FACILITY SC",
+          "line1": "5801 INDUSTRIAL BLVD",
+          "line2": "",
+          "city": "HOPKINS",
+          "state": "SC",
+          "zip": "29061",
+          "country": "UNITED STATES",
+          "latitude": 33.88198,
+          "longitude": -80.91771,
+          "iataCode": null,
+          "timeZone": "America/New_York"
+        },
+        "standardShipmentFields": {
+          "pickupOrDelivery": "DELIVERY",
+          "deadlineDate": "2026-11-30T17:00:00.000Z",
+          "deadlineType": "DUE_BY",
+          "deliveryDate": "2026-11-30T20:00:00.000Z",
+          "expectedInboundArrivalDate": null,
+          "inboundMethod": null,
+          "outboundMethod": null,
+          "cargoDescription": null,
+          "cargoPieces": null,
+          "weight": 256,
+          "service": {
+            "uuid": "65542695-c7c5-422e-85e3-8bff4bf3e2c5",
+            "name": "delivery"
+          }
+        },
+        "legs": [
+          {
+            "uuid": "ddc00210-90f9-4434-b028-e68bd740f973",
+            "status": "CREATED",
+            "completedAt": "2026-11-30T19:15:00.000Z",
+            "scheduledDate": "2026-11-30T14:00:00.000Z",
+            "miles": null,
+            "drivers": [],
+            "endStop": {
+              "uuid": "34ae2491-16aa-4668-b8d4-3a24449048d8",
+              "stopType": "DELIVERY",
+              "status": "COMPLETED",
+              "createdAt": "2026-11-25T22:49:47.357Z",
+              "updatedAt": "2026-11-30T19:46:08.842Z",
+              "appointmentTime": "2026-11-30T14:00:00.000Z",
+              "endAppointmentTime": "2026-11-30T22:00:00.000Z",
+              "arrivedAt": null,
+              "completedAt": "2026-11-30T19:15:00.000Z",
+              "driverCompletedAt": "2026-11-30T19:15:00.000Z",
+              "proofOfDeliverySignee": "K. Spry",
+              "timeZone": "America/New_York",
+              "localTimeZone": "America/New_York",
+              "etaArrivalTime": null,
+              "etaFinishTime": null,
+              "etaLastUpdated": null,
+              "serviceDate": "2026-11-30T17:00:00.000Z",
+              "notes": null,
+              "specialInstructions": null,
+              "incomingCarrier": null,
+              "outboundCarrier": null,
+              "destinationAirport": null,
+              "equipment": null,
+              "address": {
+                "name": "CONSIGNEE FACILITY SC",
+                "line1": "5801 INDUSTRIAL BLVD",
+                "line2": "",
+                "city": "HOPKINS",
+                "state": "SC",
+                "zip": "29061",
+                "country": "UNITED STATES",
+                "latitude": 33.88198,
+                "longitude": -80.91771,
+                "iataCode": null,
+                "timeZone": "America/New_York"
+              },
+              "routeSlot": null
+            }
+          }
+        ]
+      }
+    ],
+    "packages": [
+      {
+        "uuid": "d74de18d-a080-4908-a5fe-09a04e9fee84",
+        "description": "",
+        "quantity": 1,
+        "weight": 256,
+        "length": 1,
+        "width": 1,
+        "height": 1,
+        "type": "SKID",
+        "pieces": [
+          {
+            "uuid": "f41a437f-057c-4a4e-a545-953e95c61e7e",
+            "status": "DELIVERED",
+            "pickedUpAt": null,
+            "deliveredAt": "2026-11-30T19:15:00.000Z",
+            "markedOnHandAt": null,
+            "firstOnHandAt": null,
+            "damagedAt": null,
+            "refusedAt": null,
+            "weight": 256,
+            "quantity": 1,
+            "type": "SKID"
+          }
+        ]
+      }
+    ],
+    "orderEvents": [
+      {
+        "uuid": "b621711d-f3e9-4c6d-a0f4-913f4ae7bb99",
+        "createdAt": "2026-11-25T22:49:47.538Z",
+        "eventType": "ORDER_CREATED",
+        "message": "",
+        "sourceType": "SYSTEM",
+        "targetType": "ORDER"
+      },
+      {
+        "uuid": "214bbe33-5e2e-4bbc-9ce2-1e308c9ddc22",
+        "createdAt": "2026-11-30T19:44:53.191Z",
+        "eventType": "STOP_PROOF_OF_DELIVERY_SIGNEE_CHANGED",
+        "message": "Proof of delivery signee changed from (none) to \"K. Spry\"",
+        "sourceType": "USER",
+        "targetType": "STOP"
+      },
+      {
+        "uuid": "01b6bbbe-3006-4b25-b9cd-f3b942ca1b0a",
+        "createdAt": "2026-11-30T19:44:53.241Z",
+        "eventType": "STOP_COMPLETED",
+        "message": "",
+        "sourceType": "USER",
+        "targetType": "STOP"
+      }
+    ]
+  },
+  "eta": null,
+  "documents": [
+    {
+      "uuid": "17e98cbc-6b77-4fa7-a34b-4da59e356139",
+      "fileName": "DeliveryAlert.pdf",
+      "fileType": "application/pdf",
+      "name": "",
+      "type": "PROOF_OF_DELIVERY_SCANNED",
+      "customDocumentName": null,
+      "createdAt": "2026-11-25T22:49:47.443Z",
+      "uploadedAt": null,
+      "signerName": null,
+      "isDeleted": false,
+      "notes": null
+    }
+  ]
+}
