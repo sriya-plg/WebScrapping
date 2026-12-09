@@ -1,0 +1,220 @@
+{
+  "order": {
+    "uuid": "be5b7c61-0c0c-42c1-86ef-38f2ae0ec1ec",
+    "name": "1561850",
+    "createdAt": "2026-11-30T15:10:00.000Z",
+    "updatedAt": "2026-11-30T15:15:00.000Z",
+    "status": "CREATED",
+    "detailedStatus": "Created",
+    "detailedStatusV2": "CREATED",
+    "receivedDate": null,
+    "pickedDate": null,
+    "dateMarkedOnHand": null,
+    "dateMarkedReceivedAtOrigin": null,
+    "dateMarkedLoaded": null,
+    "cancelled": null,
+    "refusedDate": null,
+    "refusedBy": null,
+    "refusedReason": null,
+    "refusedReasonCode": null,
+    "isOnHand": false,
+    "onHold": false,
+    "osd": null,
+    "hasDamage": false,
+    "hasShortage": false,
+    "hasDriverPod": false,
+    "notes": "",
+    "externalNotes": null,
+    "refNumbers": [],
+    "secondaryRefNumber": null,
+    "tertiaryRefNumber": null,
+    "pieceCount": 1,
+    "pieceCountFromPackages": 1,
+    "weight": 240,
+    "dimWeight": 0,
+    "totalSkids": 1,
+    "service": {
+      "uuid": "04606454-3d94-4c12-b2c3-8493eb623e38",
+      "name": "linehaul_delivery"
+    },
+    "vehicleType": null,
+    "company": {
+      "uuid": "6ddf831b-bae2-48b3-b278-211f5fd17a18",
+      "name": "SPECIAL SERVICE FREIGHT CO. OF THE CAROLINAS, INC",
+      "timeZone": "America/New_York",
+      "standardCarrierAlphaCode": "SSFH",
+      "alternateStandardCarrierAlphaCode": "SSFC"
+    },
+    "contact": {
+      "uuid": "00c604a2-4a6c-4603-a7bd-12487f5e3810",
+      "displayName": "PEGASUS LOGISTICS GROUP"
+    },
+    "standardOrderFields": {
+      "hawb": "139107381",
+      "houseAirwayBillOfLadingNumber": null,
+      "shipperBillOfLadingNumber": "139107381",
+      "masterAirwayBillOfLadingNumber": "",
+      "purchaseOrderNumber": null,
+      "weightUnits": "POUNDS",
+      "measurementUnits": "INCHES"
+    },
+    "shipments": [
+      {
+        "uuid": "e529ab68-99e6-4905-b74b-5f80e5c85b36",
+        "name": "1561850-SHIP-1",
+        "status": "CREATED",
+        "shipmentType": "REGULAR",
+        "dateMarkedOfd": null,
+        "dateMarkedFinalized": null,
+        "hasSignedPOD": false,
+        "standardShipmentFields": {
+          "pickupOrDelivery": "RECOVERY",
+          "deadlineDate": null,
+          "deliveryDate": null,
+          "weight": 240,
+          "service": {
+            "uuid": "04606454-3d94-4c12-b2c3-8493eb623e38",
+            "name": "linehaul_delivery"
+          }
+        },
+        "legs": [
+          {
+            "uuid": "b5449894-36d3-43e2-a843-c2e5cb3c67e2",
+            "status": "CREATED",
+            "completedAt": null,
+            "scheduledDate": null,
+            "drivers": [],
+            "endStop": {
+              "uuid": "b180c6f1-03a1-4b07-b1b8-66dad9f8eb1d",
+              "stopType": "RECOVERY",
+              "status": "NOT_ARRIVED",
+              "appointmentTime": null,
+              "endAppointmentTime": null,
+              "arrivedAt": null,
+              "completedAt": null,
+              "driverCompletedAt": null,
+              "proofOfDeliverySignee": null,
+              "timeZone": "America/New_York",
+              "localTimeZone": "America/New_York",
+              "equipment": null,
+              "address": {
+                "name": "FORWARD AIR - GSP",
+                "line1": "2980 GREEN ROAD",
+                "line2": "BAY 12",
+                "city": "GREER",
+                "state": "SC",
+                "zip": "29651",
+                "country": "UNITED STATES",
+                "latitude": 34.902805,
+                "longitude": -82.162659,
+                "timeZone": "America/New_York"
+              },
+              "routeSlot": null
+            }
+          }
+        ]
+      },
+      {
+        "uuid": "5c63fb9a-3747-4996-9b56-4718e0c7bad3",
+        "name": "1561850-SHIP-2",
+        "status": "CREATED",
+        "shipmentType": "REGULAR",
+        "dateMarkedOfd": null,
+        "dateMarkedFinalized": null,
+        "hasSignedPOD": false,
+        "standardShipmentFields": {
+          "pickupOrDelivery": "DELIVERY",
+          "deadlineDate": null,
+          "deliveryDate": null,
+          "weight": 240,
+          "service": {
+            "uuid": "04606454-3d94-4c12-b2c3-8493eb623e38",
+            "name": "linehaul_delivery"
+          }
+        },
+        "legs": [
+          {
+            "uuid": "1749f3e9-23eb-4c44-9548-082ade1c352b",
+            "status": "CREATED",
+            "completedAt": null,
+            "scheduledDate": null,
+            "drivers": [],
+            "endStop": {
+              "uuid": "a9021111-23eb-4c44-9548-082ade1c352b",
+              "stopType": "DELIVERY",
+              "status": "NOT_ARRIVED",
+              "appointmentTime": null,
+              "endAppointmentTime": null,
+              "arrivedAt": null,
+              "completedAt": null,
+              "driverCompletedAt": null,
+              "proofOfDeliverySignee": null,
+              "timeZone": "America/New_York",
+              "localTimeZone": "America/New_York",
+              "equipment": null,
+              "address": {
+                "name": "CONSIGNEE HIGHLAND NC",
+                "line1": "165 MAIN ST",
+                "line2": "",
+                "city": "HIGHLAND",
+                "state": "NC",
+                "zip": "28741",
+                "country": "UNITED STATES",
+                "latitude": 35.054198,
+                "longitude": -83.201456,
+                "timeZone": "America/New_York"
+              },
+              "routeSlot": null
+            }
+          }
+        ]
+      },
+      {
+        "uuid": "a1032fc9-89c8-40ea-b3d3-98e260b705a6",
+        "name": "1561850-SHIP-3",
+        "status": "CREATED",
+        "shipmentType": "LINE_HAUL",
+        "legs": []
+      },
+      {
+        "uuid": "f0000001-89c8-40ea-b3d3-98e260b705a6",
+        "name": "1561850-CHARGES",
+        "status": "CREATED",
+        "shipmentType": "ORDER_CHARGES",
+        "legs": []
+      }
+    ],
+    "packages": [
+      {
+        "uuid": "pkg-spec-active-1",
+        "description": "",
+        "quantity": 1,
+        "weight": 240,
+        "type": "SKID",
+        "pieces": [
+          {
+            "uuid": "piece-spec-active-1",
+            "status": "AWAITING",
+            "pickedUpAt": null,
+            "deliveredAt": null,
+            "weight": 240,
+            "quantity": 1,
+            "type": "SKID"
+          }
+        ]
+      }
+    ],
+    "orderEvents": [
+      {
+        "uuid": "ev-spec-active-1",
+        "createdAt": "2026-11-30T15:10:00.000Z",
+        "eventType": "ORDER_CREATED",
+        "message": "",
+        "sourceType": "SYSTEM",
+        "targetType": "ORDER"
+      }
+    ]
+  },
+  "eta": null,
+  "documents": null
+}

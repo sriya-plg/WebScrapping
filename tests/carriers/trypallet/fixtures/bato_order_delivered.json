@@ -1,0 +1,288 @@
+{
+  "order": {
+    "uuid": "6e325da7-cf0d-41a4-b0df-0c3cd53796b6",
+    "name": "000448099",
+    "createdAt": "2026-11-20T20:17:58.720Z",
+    "updatedAt": "2026-11-25T16:19:04.332Z",
+    "status": "FINALIZED",
+    "detailedStatus": "Invoice Posted",
+    "detailedStatusV2": "INVOICE_POSTED",
+    "receivedDate": null,
+    "pickedDate": null,
+    "dateMarkedOnHand": null,
+    "dateMarkedReceivedAtOrigin": null,
+    "dateMarkedLoaded": null,
+    "cancelled": null,
+    "refusedDate": null,
+    "refusedBy": null,
+    "refusedReason": null,
+    "isOnHand": false,
+    "onHold": false,
+    "osd": null,
+    "hasDamage": false,
+    "hasShortage": false,
+    "hasDriverPod": false,
+    "notes": "",
+    "externalNotes": null,
+    "refNumbers": [
+      "905620221"
+    ],
+    "secondaryRefNumber": "905620221",
+    "tertiaryRefNumber": null,
+    "pieceCount": null,
+    "pieceCountFromPackages": 2,
+    "weight": 2229,
+    "service": {
+      "uuid": "f101c83a-4270-4499-ab35-54ec0447d756",
+      "name": "commercial_pickup"
+    },
+    "vehicleType": null,
+    "company": {
+      "uuid": "25727df7-6997-4623-809f-345fb50e337b",
+      "name": "Baton Rouge Cargo ",
+      "timeZone": "America/Chicago",
+      "standardCarrierAlphaCode": "BRBF",
+      "alternateStandardCarrierAlphaCode": null
+    },
+    "contact": {
+      "uuid": "1a5b90c0-0fdb-4947-85b0-90693e2dcaf9",
+      "displayName": "PEGASUS"
+    },
+    "standardOrderFields": {
+      "hawb": "2228553",
+      "houseAirwayBillOfLadingNumber": null,
+      "shipperBillOfLadingNumber": "2228553",
+      "masterAirwayBillOfLadingNumber": "98169613",
+      "purchaseOrderNumber": null,
+      "weightUnits": "POUNDS",
+      "measurementUnits": "INCHES"
+    },
+    "shipments": [
+      {
+        "uuid": "ab7cf843-81bf-4160-851d-9a1ed8444b12",
+        "name": "000448099-SHIP-1",
+        "status": "FINALIZED",
+        "shipmentType": "REGULAR",
+        "dateMarkedOfd": "2026-11-23T15:00:03.616Z",
+        "dateMarkedFinalized": "2026-11-25T13:06:14.736Z",
+        "hasSignedPOD": false,
+        "shipperAddress": null,
+        "consigneeAddress": {
+          "name": "[SANITIZED SHIPPER]",
+          "line1": "9696 PLANK ROAD",
+          "line2": "",
+          "city": "BATON ROUGE",
+          "state": "LA",
+          "zip": "70811",
+          "country": "UNITED STATES",
+          "latitude": 30.536871,
+          "longitude": -91.134601,
+          "timeZone": "America/Chicago"
+        },
+        "standardShipmentFields": {
+          "pickupOrDelivery": "PICKUP",
+          "deadlineDate": "2026-11-30T18:00:00.000Z",
+          "deliveryDate": "2026-11-23T20:00:00.000Z",
+          "weight": 2229,
+          "service": {
+            "uuid": "f101c83a-4270-4499-ab35-54ec0447d756",
+            "name": "commercial_pickup"
+          }
+        },
+        "legs": [
+          {
+            "uuid": "89ec00f6-c08e-44a5-96a1-4e87a1a4120a",
+            "status": "CREATED",
+            "completedAt": "2026-11-23T22:45:15.667Z",
+            "drivers": [],
+            "endStop": {
+              "uuid": "96aed9da-6c43-4089-90cc-afa5ae148615",
+              "stopType": "PICKUP",
+              "status": "COMPLETED",
+              "appointmentTime": "2026-11-23T14:00:00.000Z",
+              "endAppointmentTime": "2026-11-23T22:00:00.000Z",
+              "arrivedAt": "2026-11-23T21:28:39.814Z",
+              "completedAt": "2026-11-23T22:45:15.667Z",
+              "driverCompletedAt": "2026-11-23T22:45:15.667Z",
+              "proofOfDeliverySignee": "Steven Gearhart",
+              "timeZone": "America/Chicago",
+              "localTimeZone": "America/Chicago",
+              "equipment": null,
+              "address": {
+                "name": "[SANITIZED SHIPPER]",
+                "line1": "9696 PLANK ROAD",
+                "line2": "",
+                "city": "BATON ROUGE",
+                "state": "LA",
+                "zip": "70811",
+                "country": "UNITED STATES",
+                "latitude": 30.536871,
+                "longitude": -91.134601,
+                "timeZone": "America/Chicago"
+              },
+              "routeSlot": {
+                "ordinal": 12,
+                "route": {
+                  "uuid": "78c79617-f303-47f8-aefe-cf519f0a710d",
+                  "name": "south",
+                  "date": "2026-11-23T20:00:00.000Z",
+                  "timeZone": "America/Chicago",
+                  "driver": {
+                    "uuid": "5dbef803-6b0c-4cee-8e79-804b84fb884f",
+                    "displayName": null
+                  },
+                  "equipments": []
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "uuid": "d028751f-cf0d-4995-8f28-34b447c0e82f",
+        "name": "000448099-SHIP-2",
+        "status": "FINALIZED",
+        "shipmentType": "REGULAR",
+        "dateMarkedOfd": null,
+        "dateMarkedFinalized": "2026-11-25T13:06:14.736Z",
+        "hasSignedPOD": false,
+        "shipperAddress": null,
+        "consigneeAddress": {
+          "name": "[SANITIZED CONSIGNEE]",
+          "line1": "3924 GOVERNMENT STREET",
+          "line2": "",
+          "city": "BATON ROUGE",
+          "state": "LA",
+          "zip": "70806",
+          "country": "UNITED STATES",
+          "latitude": 30.444022,
+          "longitude": -91.149349,
+          "timeZone": "America/Chicago"
+        },
+        "standardShipmentFields": {
+          "pickupOrDelivery": "TRANSFER",
+          "deadlineDate": null,
+          "deliveryDate": null,
+          "weight": 2229,
+          "service": {
+            "uuid": "f101c83a-4270-4499-ab35-54ec0447d756",
+            "name": "commercial_pickup"
+          }
+        },
+        "legs": [
+          {
+            "uuid": "5ba73d09-f1b9-4bfa-bcef-3effe48be824",
+            "status": "CREATED",
+            "completedAt": "2026-11-24T06:00:00.000Z",
+            "drivers": [],
+            "endStop": {
+              "uuid": "77d7f855-60e3-4079-8bc4-e062877206f9",
+              "stopType": "TRANSFER",
+              "status": "COMPLETED",
+              "appointmentTime": null,
+              "endAppointmentTime": null,
+              "arrivedAt": null,
+              "completedAt": "2026-11-24T06:00:00.000Z",
+              "driverCompletedAt": "2026-11-24T06:00:00.000Z",
+              "proofOfDeliverySignee": "rel to fa",
+              "timeZone": "America/Chicago",
+              "localTimeZone": "America/Chicago",
+              "equipment": null,
+              "address": {
+                "name": "[SANITIZED CONSIGNEE]",
+                "line1": "3924 GOVERNMENT STREET",
+                "line2": "",
+                "city": "BATON ROUGE",
+                "state": "LA",
+                "zip": "70806",
+                "country": "UNITED STATES",
+                "latitude": 30.444022,
+                "longitude": -91.149349,
+                "timeZone": "America/Chicago"
+              },
+              "routeSlot": null
+            }
+          }
+        ]
+      },
+      {
+        "uuid": "bato-order-charges-skip",
+        "name": "000448099-CHARGES",
+        "status": "FINALIZED",
+        "shipmentType": "ORDER_CHARGES",
+        "standardShipmentFields": {
+          "pickupOrDelivery": "DELIVERY"
+        },
+        "legs": []
+      }
+    ],
+    "packages": [
+      {
+        "uuid": "e3fa6a1f-a6a2-4f2f-a3f1-8a7f8f5af841",
+        "description": "MACHINE PARTS",
+        "quantity": 1,
+        "weight": 1173,
+        "length": 31,
+        "width": 60,
+        "height": 50,
+        "type": "SKID",
+        "pieces": [
+          {
+            "uuid": "0a0a9233-55d2-41b3-a9b2-565281e705c7",
+            "status": "PICKED_UP",
+            "pickedUpAt": "2026-11-23T22:45:15.667Z",
+            "deliveredAt": null,
+            "weight": 1173,
+            "quantity": 1,
+            "type": "SKID"
+          }
+        ]
+      },
+      {
+        "uuid": "9196d87d-c57a-447b-b8b6-fb83887f8298",
+        "description": "MACHINE PARTS",
+        "quantity": 1,
+        "weight": 1056,
+        "length": 31,
+        "width": 60,
+        "height": 62,
+        "type": "SKID",
+        "pieces": [
+          {
+            "uuid": "277b4f59-b8db-4ecb-8bb1-74a7103cfab2",
+            "status": "PICKED_UP",
+            "pickedUpAt": "2026-11-23T22:45:15.667Z",
+            "deliveredAt": null,
+            "weight": 1056,
+            "quantity": 1,
+            "type": "SKID"
+          }
+        ]
+      }
+    ]
+  },
+  "eta": {
+    "ab7cf843-81bf-4160-851d-9a1ed8444b12": {
+      "arrivalTime": "2026-11-23T23:57:10.100Z",
+      "finishTime": "2026-11-24T00:12:10.100Z"
+    }
+  },
+  "documents": [
+    {
+      "uuid": "08be6785-bc7d-4d5b-a787-58b7af7f88b6",
+      "fileName": "signed-pickup-2228553.pdf",
+      "fileType": "application/pdf",
+      "type": "DIGITAL_PROOF_OF_PICKUP",
+      "isDeleted": false,
+      "createdAt": "2026-11-23T22:28:23.525Z"
+    },
+    {
+      "uuid": "163b3d5e-aef5-44cc-9ba0-fc97e43d4444",
+      "fileName": "deleted-draft.pdf",
+      "fileType": "application/pdf",
+      "type": "PICKUP_RECEIPT_FOR_ESIGN",
+      "isDeleted": true,
+      "createdAt": "2026-11-23T14:54:58.657Z"
+    }
+  ]
+}

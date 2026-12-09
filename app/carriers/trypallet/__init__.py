@@ -1,0 +1,56 @@
+"""Unified TryPallet customer portal carrier plugin (SPEC, BATO, and future codes)."""
+from app.carriers.trypallet.config import (
+    DEFAULT_TRYPALLET_BLOCK_MARKERS,
+    DEFAULT_TRYPALLET_GRAPHQL_URL,
+    DEFAULT_TRYPALLET_ORDERS_PATH,
+    DEFAULT_TRYPALLET_PORTAL_URL,
+    TRYPALLET_COMPANIES,
+    TRYPALLET_CONFIG,
+    TryPalletCompanyProfile,
+    TryPalletConfig,
+    resolve_trypallet_profile,
+)
+from app.carriers.trypallet.mapper import (
+    DEFAULT_DETAILED_STATUS_MAP,
+    DEFAULT_ORDER_STATUS_MAP,
+    build_trypallet_activity,
+    extract_trypallet_summary,
+    normalize_reference,
+    parse_trypallet_envelope,
+    parse_trypallet_order,
+    parse_trypallet_response,
+    select_matching_order,
+)
+from app.carriers.trypallet.scraper import (
+    TryPalletCarrier,
+    get_portal_login_lock,
+    post_graphql,
+    probe_session,
+    resolve_company_uuid,
+)
+
+__all__ = [
+    "DEFAULT_DETAILED_STATUS_MAP",
+    "DEFAULT_ORDER_STATUS_MAP",
+    "DEFAULT_TRYPALLET_BLOCK_MARKERS",
+    "DEFAULT_TRYPALLET_GRAPHQL_URL",
+    "DEFAULT_TRYPALLET_ORDERS_PATH",
+    "DEFAULT_TRYPALLET_PORTAL_URL",
+    "TRYPALLET_COMPANIES",
+    "TRYPALLET_CONFIG",
+    "TryPalletCarrier",
+    "TryPalletCompanyProfile",
+    "TryPalletConfig",
+    "build_trypallet_activity",
+    "extract_trypallet_summary",
+    "get_portal_login_lock",
+    "normalize_reference",
+    "parse_trypallet_envelope",
+    "parse_trypallet_order",
+    "parse_trypallet_response",
+    "post_graphql",
+    "probe_session",
+    "resolve_company_uuid",
+    "resolve_trypallet_profile",
+    "select_matching_order",
+]
