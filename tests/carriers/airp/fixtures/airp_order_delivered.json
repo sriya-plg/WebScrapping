@@ -1,0 +1,241 @@
+{
+  "order": {
+    "uuid": "5adfd3e3-173e-48cd-8187-a6a094420725",
+    "name": "000123450",
+    "createdAt": "2026-11-25T16:58:57.637Z",
+    "updatedAt": "2026-11-30T22:34:16.531Z",
+    "status": "FINALIZED",
+    "detailedStatus": "Charges Finalized",
+    "detailedStatusV2": "CHARGES_FINALIZED",
+    "receivedDate": "2026-11-25T19:21:20.131Z",
+    "pickedDate": null,
+    "dateMarkedOnHand": "2026-11-25T19:21:20.131Z",
+    "dateMarkedReceivedAtOrigin": null,
+    "dateMarkedLoaded": null,
+    "cancelled": null,
+    "refusedDate": null,
+    "refusedBy": null,
+    "refusedReason": null,
+    "refusedReasonCode": null,
+    "isOnHand": false,
+    "onHold": false,
+    "osd": false,
+    "hasDamage": false,
+    "hasShortage": false,
+    "hasDriverPod": false,
+    "notes": "",
+    "externalNotes": null,
+    "refNumbers": [
+      "DFW 139111821 - DELIVERY"
+    ],
+    "secondaryRefNumber": "DFW 139111821 - DELIVERY",
+    "tertiaryRefNumber": null,
+    "pieceCount": 1,
+    "pieceCountFromPackages": 1,
+    "weight": 745,
+    "dimWeight": 748.44,
+    "totalSkids": 1,
+    "source": "DOCUMENT_SCANNING",
+    "orderSegmentType": "CARTAGE",
+    "fulfillmentType": "MULTI_TRIP",
+    "service": {
+      "uuid": "8d8a1676-8f84-49eb-8cda-062583c2492f",
+      "name": "regular"
+    },
+    "vehicleType": null,
+    "company": {
+      "uuid": "62467149-6c94-422f-9a14-f92540081b21",
+      "name": "Airport Drayage",
+      "timeZone": "America/Los_Angeles",
+      "standardCarrierAlphaCode": "ATJD",
+      "alternateStandardCarrierAlphaCode": null
+    },
+    "contact": {
+      "uuid": "b3f86037-4f6a-4eb0-8bb3-46ee0ec3e684",
+      "displayName": "PEGASUS"
+    },
+    "standardOrderFields": {
+      "hawb": "DFW 801094064",
+      "houseAirwayBillOfLadingNumber": null,
+      "shipperBillOfLadingNumber": "DFW 801094064",
+      "masterAirwayBillOfLadingNumber": "PRO 921753",
+      "purchaseOrderNumber": null,
+      "weightUnits": "POUNDS",
+      "measurementUnits": "INCHES"
+    },
+    "shipments": [
+      {
+        "uuid": "lh-ignored-airp-1",
+        "name": "000123450-LH",
+        "status": "FINALIZED",
+        "shipmentType": "LINE_HAUL",
+        "legs": []
+      },
+      {
+        "uuid": "3f8afd05-abef-4aa0-894a-da223b084d1a",
+        "name": "000123450-SHIP-1",
+        "status": "FINALIZED",
+        "shipmentType": "REGULAR",
+        "dateMarkedOfd": "2026-11-26T01:05:23.921Z",
+        "dateMarkedFinalized": "2026-11-30T22:34:04.955Z",
+        "hasSignedPOD": true,
+        "airline": null,
+        "destinationAirport": "LAX",
+        "shipperAddress": null,
+        "consigneeAddress": {
+          "name": "ACT2 FACILITY",
+          "line1": "5545 NE 148TH AVE",
+          "line2": "SUITE B",
+          "city": "PORTLAND",
+          "state": "OR",
+          "zip": "97230",
+          "country": "",
+          "latitude": 45.563203,
+          "longitude": -122.514231,
+          "iataCode": null,
+          "timeZone": "America/Los_Angeles"
+        },
+        "standardShipmentFields": {
+          "pickupOrDelivery": "TRANSFER",
+          "deadlineDate": "2026-12-03T20:00:00.000Z",
+          "deadlineType": "DUE_BY",
+          "deliveryDate": null,
+          "expectedInboundArrivalDate": null,
+          "inboundMethod": null,
+          "outboundMethod": null,
+          "cargoDescription": null,
+          "cargoPieces": null,
+          "weight": 745,
+          "service": {
+            "uuid": "8d8a1676-8f84-49eb-8cda-062583c2492f",
+            "name": "regular"
+          }
+        },
+        "legs": [
+          {
+            "uuid": "82853516-e2b3-4b07-bd29-83c840411527",
+            "status": "CREATED",
+            "completedAt": "2026-11-26T01:05:28.148Z",
+            "scheduledDate": "2026-11-25T20:00:00.000Z",
+            "miles": null,
+            "drivers": [],
+            "endStop": {
+              "uuid": "e25c4131-94a0-4d30-a991-e7a74deeb878",
+              "stopType": "TRANSFER",
+              "status": "COMPLETED",
+              "createdAt": "2026-11-25T16:58:58.250Z",
+              "updatedAt": "2026-12-01T03:45:55.806Z",
+              "appointmentTime": null,
+              "endAppointmentTime": null,
+              "arrivedAt": "2026-11-26T01:05:26.138Z",
+              "completedAt": "2026-11-26T01:05:28.148Z",
+              "driverCompletedAt": "2026-11-26T01:05:28.148Z",
+              "proofOfDeliverySignee": null,
+              "timeZone": "America/Los_Angeles",
+              "localTimeZone": "America/Los_Angeles",
+              "etaArrivalTime": "2026-11-25T15:50:44.300Z",
+              "etaFinishTime": "2026-11-25T16:05:44.300Z",
+              "etaLastUpdated": "2026-12-01T03:45:55.804Z",
+              "serviceDate": "2026-11-25T20:00:00.000Z",
+              "notes": null,
+              "specialInstructions": null,
+              "incomingCarrier": null,
+              "outboundCarrier": null,
+              "destinationAirport": "LAX",
+              "equipment": null,
+              "address": {
+                "name": "ACT2 FACILITY",
+                "line1": "5545 NE 148TH AVE",
+                "line2": "SUITE B",
+                "city": "PORTLAND",
+                "state": "OR",
+                "zip": "97230",
+                "country": "",
+                "latitude": 45.563203,
+                "longitude": -122.514231,
+                "iataCode": null,
+                "timeZone": "America/Los_Angeles"
+              },
+              "routeSlot": {
+                "ordinal": 1,
+                "route": {
+                  "uuid": "34b783e6-f2f6-4e29-898e-2844d191293a",
+                  "name": "Route A",
+                  "date": "2026-11-25T20:00:00.000Z",
+                  "timeZone": "America/Los_Angeles",
+                  "startTime": "2026-11-26T01:05:23.272Z",
+                  "lastDispatched": null,
+                  "driver": {
+                    "uuid": "9d5e80d7-93f4-49e2-b914-fc9905b4bfb5",
+                    "displayName": null
+                  },
+                  "equipments": []
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "packages": [
+      {
+        "uuid": "65e4a7d4-13bb-43e1-9a13-e3debaa3ccdb",
+        "description": "CRATED EQUIPMENT",
+        "quantity": 1,
+        "weight": 745,
+        "length": 66,
+        "width": 35,
+        "height": 81,
+        "type": "SKID",
+        "pieces": [
+          {
+            "uuid": "fffd6694-8077-4a9e-90f2-ed2761d5ea31",
+            "status": "ARRIVED",
+            "pickedUpAt": null,
+            "deliveredAt": null,
+            "markedOnHandAt": "2026-11-25T19:21:20.131Z",
+            "firstOnHandAt": "2026-11-25T19:21:20.131Z",
+            "damagedAt": null,
+            "refusedAt": null,
+            "weight": 745,
+            "quantity": 1,
+            "type": "SKID"
+          }
+        ]
+      }
+    ],
+    "orderEvents": [
+      {
+        "uuid": "ev-airp-1",
+        "createdAt": "2026-11-25T16:58:57.637Z",
+        "eventType": "ORDER_CREATED",
+        "message": "",
+        "sourceType": "SYSTEM",
+        "targetType": "ORDER"
+      },
+      {
+        "uuid": "ev-airp-2",
+        "createdAt": "2026-11-26T01:05:28.148Z",
+        "eventType": "STOP_COMPLETED",
+        "message": "",
+        "sourceType": "DRIVER",
+        "targetType": "STOP"
+      }
+    ]
+  },
+  "eta": null,
+  "documents": [
+    {
+      "uuid": "c944ab9a-6594-46d6-8287-550f12da8007",
+      "fileName": "DomesticHAWB.pdf",
+      "fileType": "application/pdf",
+      "name": "DomesticHAWB.pdf",
+      "type": "HAWB",
+      "createdAt": "2026-11-25T16:59:00.000Z",
+      "uploadedAt": "2026-11-25T16:59:00.000Z",
+      "signerName": null,
+      "isDeleted": false,
+      "notes": null
+    }
+  ]
+}

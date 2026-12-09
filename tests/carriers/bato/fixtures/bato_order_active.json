@@ -1,0 +1,145 @@
+{
+  "uuid": "ba2b4c5c-e094-49e9-9d19-49615c8f348a",
+  "name": "000454466",
+  "createdAt": "2026-11-30T16:10:00.000Z",
+  "updatedAt": "2026-11-30T16:15:00.000Z",
+  "status": "CREATED",
+  "detailedStatus": "Created",
+  "detailedStatusV2": "CREATED",
+  "receivedDate": null,
+  "pickedDate": null,
+  "dateMarkedOnHand": null,
+  "cancelled": null,
+  "refusedDate": null,
+  "refusedBy": null,
+  "refusedReason": null,
+  "isOnHand": false,
+  "onHold": false,
+  "osd": null,
+  "hasDamage": false,
+  "hasShortage": false,
+  "hasDriverPod": false,
+  "notes": "",
+  "externalNotes": null,
+  "refNumbers": [],
+  "secondaryRefNumber": null,
+  "tertiaryRefNumber": null,
+  "pieceCountFromPackages": 1,
+  "weight": 298,
+  "service": {
+    "uuid": "5a5d2a4f-6a5e-4631-96f7-370120bde507",
+    "name": "commercial_room_of_choice"
+  },
+  "vehicleType": null,
+  "company": {
+    "uuid": "25727df7-6997-4623-809f-345fb50e337b",
+    "name": "Baton Rouge Cargo ",
+    "timeZone": "America/Chicago",
+    "standardCarrierAlphaCode": "BRBF",
+    "alternateStandardCarrierAlphaCode": null
+  },
+  "contact": {
+    "uuid": "1a5b90c0-0fdb-4947-85b0-90693e2dcaf9",
+    "displayName": "PEGASUS"
+  },
+  "standardOrderFields": {
+    "hawb": "23707164",
+    "houseAirwayBillOfLadingNumber": null,
+    "shipperBillOfLadingNumber": "23707164",
+    "masterAirwayBillOfLadingNumber": "97993336",
+    "purchaseOrderNumber": null,
+    "weightUnits": "POUNDS",
+    "measurementUnits": "INCHES"
+  },
+  "shipments": [
+    {
+      "uuid": "fc54f40a-3000-4f8a-bf13-39fdfded2424",
+      "name": "000454466-SHIP-1",
+      "status": "CREATED",
+      "shipmentType": "REGULAR",
+      "dateMarkedOfd": null,
+      "dateMarkedFinalized": null,
+      "hasSignedPOD": false,
+      "shipperAddress": null,
+      "consigneeAddress": {
+        "name": "[SANITIZED CONSIGNEE]",
+        "line1": "1020 W FERTITTA BLVD",
+        "line2": "",
+        "city": "LEESVILLE",
+        "state": "LA",
+        "zip": "71446",
+        "country": "UNITED STATES",
+        "latitude": 31.138516,
+        "longitude": -93.268942,
+        "timeZone": "America/Chicago"
+      },
+      "standardShipmentFields": {
+        "pickupOrDelivery": "DELIVERY",
+        "deadlineDate": null,
+        "deliveryDate": "2026-12-03T20:00:00.000Z",
+        "weight": 298,
+        "service": {
+          "uuid": "5a5d2a4f-6a5e-4631-96f7-370120bde507",
+          "name": "commercial_room_of_choice"
+        }
+      },
+      "legs": [
+        {
+          "uuid": "bato-leg-active-1",
+          "status": "CREATED",
+          "completedAt": null,
+          "drivers": [],
+          "endStop": {
+            "uuid": "0759fc3c-5801-4323-a3aa-33d8c2828f42",
+            "stopType": "DELIVERY",
+            "status": "NOT_ARRIVED",
+            "appointmentTime": "2026-12-03T17:30:00.000Z",
+            "endAppointmentTime": "2026-12-03T18:00:00.000Z",
+            "arrivedAt": null,
+            "completedAt": null,
+            "driverCompletedAt": null,
+            "proofOfDeliverySignee": null,
+            "timeZone": "America/Chicago",
+            "localTimeZone": "America/Chicago",
+            "equipment": null,
+            "address": {
+              "name": "[SANITIZED CONSIGNEE]",
+              "line1": "1020 W FERTITTA BLVD",
+              "line2": "",
+              "city": "LEESVILLE",
+              "state": "LA",
+              "zip": "71446",
+              "country": "UNITED STATES",
+              "latitude": 31.138516,
+              "longitude": -93.268942,
+              "timeZone": "America/Chicago"
+            },
+            "routeSlot": null
+          }
+        }
+      ]
+    },
+    {
+      "uuid": "bato-linehaul-empty",
+      "name": "000454466-SHIP-LH",
+      "status": "CREATED",
+      "shipmentType": "LINE_HAUL",
+      "standardShipmentFields": {
+        "pickupOrDelivery": "DELIVERY",
+        "service": null
+      },
+      "legs": [],
+      "consigneeAddress": null
+    }
+  ],
+  "packages": [
+    {
+      "uuid": "bato-pkg-active-1",
+      "description": "Medical Equipment",
+      "quantity": 1,
+      "weight": 298,
+      "type": "SKID",
+      "pieces": []
+    }
+  ]
+}
