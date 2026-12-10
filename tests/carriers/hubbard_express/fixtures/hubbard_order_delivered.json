@@ -1,0 +1,71 @@
+{
+  "Status": "0",
+  "StatusDescription": "",
+  "Total": 1,
+  "Results": [
+    {
+      "OrderID": "12000763",
+      "OrderNumber": "12000763",
+      "OrderAuth": "REF-9910",
+      "OrderStatus": "I",
+      "OrderStatusDescription": "Delivered",
+      "Service": "NEXTDAY",
+      "ServiceDesc": "Next Day Air",
+      "Pieces": 4,
+      "Weight": 185.5,
+      "PickedUpDateTime": "2026-12-01T14:15:00",
+      "PodName": "J. MARTINEZ",
+      "PodDateTime": "2026-12-02T11:42:00",
+      "Stops": [
+        {
+          "StopType": "P",
+          "Name": "HUBBARD ORIGIN DOCK",
+          "Address": "100 Cargo Way",
+          "City": "Houston",
+          "State": "TX",
+          "Zip": "77032",
+          "Latitude": 29.9844,
+          "Longitude": -95.3414,
+          "ArriveDateTime": "2026-12-01T13:50:00",
+          "DepartDateTime": "2026-12-01T14:15:00"
+        },
+        {
+          "StopType": "D",
+          "Name": "ACME RECEIVING",
+          "Address": "450 Commerce Blvd",
+          "City": "Dallas",
+          "State": "TX",
+          "Zip": "75201",
+          "Latitude": 32.7767,
+          "Longitude": -96.7970,
+          "ArriveDateTime": "2026-12-02T11:30:00",
+          "PodName": "J. MARTINEZ",
+          "PodDateTime": "2026-12-02T11:42:00"
+        }
+      ],
+      "OrderEvents": [
+        {
+          "EventDateTime": "2026-12-01T10:00:00",
+          "EventType": "New",
+          "Note": "Order created in e-Courier",
+          "City": "Houston",
+          "State": "TX"
+        },
+        {
+          "EventDateTime": "2026-12-01T13:10:00",
+          "EventType": "Dispatched",
+          "Note": "Dispatched to driver",
+          "City": "Houston",
+          "State": "TX"
+        },
+        {
+          "EventDateTime": "2026-12-02T11:42:00",
+          "EventType": "Delivered",
+          "Note": "Signed by J. MARTINEZ",
+          "City": "Dallas",
+          "State": "TX"
+        }
+      ]
+    }
+  ]
+}

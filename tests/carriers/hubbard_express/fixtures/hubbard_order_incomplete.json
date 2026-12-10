@@ -1,0 +1,20 @@
+{
+  "Status": "0",
+  "StatusDescription": "",
+  "Total": 1,
+  "Results": [
+    {
+      "OrderID": "12000999",
+      "OrderNumber": "12000999",
+      "OrderStatus": "A",
+      "Stops": [
+        {
+          "StopType": "P",
+          "City": "Houston",
+          "State": "TX",
+          "Zip": "77032"
+        }
+      ]
+    }
+  ]
+}
